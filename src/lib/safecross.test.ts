@@ -2,10 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   analyzeSnapshot,
+  classifyCrossing,
+  computeScore,
   parseMaxspeedKmh,
   resolveRoadSpeed,
   snapPointToPolyline,
 } from './safecross.ts';
+import { buildSurveyCsv, buildSurveyGeoJson } from './export.ts';
 import type { OsmSnapshot } from './types.ts';
 
 test('parseMaxspeedKmh handles km/h, mph, and invalid values', () => {
@@ -122,4 +125,91 @@ test('sanity logic test: removing known crossing causes engine to flag the hospi
   assert.equal(after.stats.flaggedCount, 2);
   const hospitalAfter = after.sites.find((s) => s.osmId === 2002);
   assert.equal(hospitalAfter?.flagged, true);
+});
+
+test('100 m straight-line fallback covers crossing off the matched road way', () => {
+  const snap = makeFixtureSnapshot(false);
+  // Add a crossing ~65 m north of the school (which is 20 m north of the road, so crossing is 85 m from road > 30 m)
+  snap.crossings.push({
+    type: 'node',
+    id: 3002,
+    lat: 28.66076,
+    lon: 77.4005,
+    tags: { highway: 'crossing' },
+  });
+  const { sites } = analyzeSnapshot(snap);
+  const school = sites.find((s) => s.osmId === 2001);
+  assert.ok(school);
+  assert.equal(school.flagged, false);
+  assert.ok(
+    school.nearestCrossingMeters !== null && school.nearestCrossingMeters <= 100,
+    `expected <=100m via fallback, got ${school.nearestCrossingMeters}`
+  );
+});
+
+test('classifyCrossing identifies crossings, signals, footbridges, underpasses, and non-crossings', () => {
+  assert.equal(classifyCrossing({ highway: 'crossing' }), 'crossing');
+  assert.equal(classifyCrossing({ highway: 'traffic_signals' }), 'traffic_signals');
+  assert.equal(classifyCrossing({ highway: 'footway', footway: 'crossing' }), 'crossing');
+  assert.equal(classifyCrossing({ highway: 'footway', bridge: 'yes' }), 'footbridge');
+  assert.equal(classifyCrossing({ highway: 'pedestrian', tunnel: 'yes' }), 'underpass');
+  assert.equal(classifyCrossing({ highway: 'residential' }), null);
+});
+
+test('computeScore enforces HIGH (>=75), MEDIUM (55-74), and LOW (<55 or covered) thresholds', () => {
+  // trunk (40) + school (30) + noCrossing (20) + maxspeed_tag (5) + named (3) + lanes (2) = 100 -> HIGH
+  const high = computeScore({
+    roadClass: 'trunk',
+    speedKmh: 80,
+    speedSource: 'maxspeed_tag',
+    generatorType: 'school',
+    hasCrossingWithin100m: false,
+    hasGeneratorName: true,
+    hasLanesTag: true,
+  });
+  assert.equal(high.score.total, 100);
+  assert.equal(high.priority, 'HIGH');
+
+  // secondary at 40 km/h (24) + place_of_worship (16) + noCrossing (20) + 0 conf = 60 -> MEDIUM
+  const med = computeScore({
+    roadClass: 'secondary',
+    speedKmh: 40,
+    speedSource: 'road_class_proxy',
+    generatorType: 'place_of_worship',
+    hasCrossingWithin100m: false,
+    hasGeneratorName: false,
+    hasLanesTag: false,
+  });
+  assert.equal(med.score.total, 60);
+  assert.equal(med.priority, 'MEDIUM');
+
+  // covered crossing -> always LOW regardless of road/generator
+  const covered = computeScore({
+    roadClass: 'trunk',
+    speedKmh: 80,
+    speedSource: 'maxspeed_tag',
+    generatorType: 'school',
+    hasCrossingWithin100m: true,
+    hasGeneratorName: true,
+    hasLanesTag: true,
+  });
+  assert.equal(covered.priority, 'LOW');
+});
+
+test('buildSurveyCsv and buildSurveyGeoJson serialize sites and checked_on_ground state', () => {
+  const { sites } = analyzeSnapshot(makeFixtureSnapshot(true));
+  const checked = new Set<string>([sites[0].id]);
+
+  const csv = buildSurveyCsv(sites, checked);
+  const lines = csv.split('\n');
+  assert.equal(lines.length, 3); // header + 2 sites
+  assert.ok(lines[0].includes('checked_on_ground'));
+  assert.ok(lines[1].includes(',YES,'));
+  assert.ok(lines[2].includes(',NO,'));
+
+  const gj = JSON.parse(buildSurveyGeoJson(sites, checked));
+  assert.equal(gj.type, 'FeatureCollection');
+  assert.equal(gj.features.length, 2);
+  assert.equal(gj.features[0].properties.checkedOnGround, true);
+  assert.equal(gj.features[1].properties.checkedOnGround, false);
 });
