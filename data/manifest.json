@@ -1,0 +1,73 @@
+{
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "areas": [
+    {
+      "id": "ghaziabad",
+      "name": "Ghaziabad (Urban)",
+      "kind": "urban",
+      "bbox": [
+        28.625,
+        77.33,
+        28.695,
+        77.465
+      ],
+      "fetchedAt": "2026-12-23T11:57:17.808Z",
+      "counts": {
+        "roads": 771,
+        "generators": 289,
+        "crossings": 136
+      }
+    },
+    {
+      "id": "rural-nh9",
+      "name": "Rural NH-9 (Dasna–Pilkhuwa–Hapur)",
+      "kind": "rural",
+      "bbox": [
+        28.665,
+        77.52,
+        28.745,
+        77.79
+      ],
+      "fetchedAt": "2026-12-23T11:49:42.272Z",
+      "counts": {
+        "roads": 344,
+        "generators": 28,
+        "crossings": 7
+      }
+    },
+    {
+      "id": "rural-nh58",
+      "name": "Rural NH-58 (Muradnagar–Modinagar)",
+      "kind": "rural",
+      "bbox": [
+        28.765,
+        77.485,
+        28.855,
+        77.6
+      ],
+      "fetchedAt": "2026-12-23T11:57:48.999Z",
+      "counts": {
+        "roads": 66,
+        "generators": 36,
+        "crossings": 5
+      }
+    },
+    {
+      "id": "bhubaneswar",
+      "name": "Bhubaneswar (Urban)",
+      "kind": "urban",
+      "bbox": [
+        20.245,
+        85.8,
+        20.315,
+        85.865
+      ],
+      "fetchedAt": "2026-12-23T11:51:50.421Z",
+      "counts": {
+        "roads": 280,
+        "generators": 196,
+        "crossings": 40
+      }
+    }
+  ]
+}
