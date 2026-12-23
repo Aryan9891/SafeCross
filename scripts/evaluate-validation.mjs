@@ -1,6 +1,8 @@
-// Compute real validation precision (with Wilson 95% CI) & failure breakdown.
-// Supports partially labelled validation/sample.csv (evaluates only labelled rows and reports n).
-// Usage: node scripts/evaluate-validation.mjs
+// Evaluate validation labels (supports sample.csv, ai_labels.csv, and optional review.csv).
+// Always labels which source each number comes from.
+// Usage:
+//   node scripts/evaluate-validation.mjs
+//   node scripts/evaluate-validation.mjs --labels=validation/ai_labels.csv --review=validation/review.csv
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -34,11 +36,23 @@ function parseCsvLine(line) {
   return out;
 }
 
-/**
- * Wilson score 95% confidence interval for a binomial proportion k / n.
- */
+async function readCsv(filePath) {
+  const raw = await fs.readFile(filePath, 'utf8');
+  const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  if (lines.length < 2) return [];
+  const headers = parseCsvLine(lines[0]);
+  return lines.slice(1).map((line) => {
+    const vals = parseCsvLine(line);
+    const obj = {};
+    headers.forEach((h, i) => {
+      obj[h] = (vals[i] ?? '').trim();
+    });
+    return obj;
+  });
+}
+
 function wilson95(k, n) {
-  if (n <= 0) return { low: 0, high: 0, formatted: 'N/A' };
+  if (n <= 0) return { formatted: 'N/A' };
   const z = 1.96;
   const p = k / n;
   const z2 = z * z;
@@ -47,18 +61,13 @@ function wilson95(k, n) {
   const half = (z * Math.sqrt((p * (1 - p) + z2 / (4 * n)) / n)) / denom;
   const low = Math.max(0, center - half);
   const high = Math.min(1, center + half);
-  return {
-    low,
-    high,
-    formatted: `${(low * 100).toFixed(1)}%–${(high * 100).toFixed(1)}%`,
-  };
+  return { formatted: `${(low * 100).toFixed(1)}%–${(high * 100).toFixed(1)}%` };
 }
 
 function summarizeGroup(rows) {
   const flagged = rows.filter((r) => r.sample_group === 'flagged');
   const unflagged = rows.filter((r) => r.sample_group === 'unflagged');
 
-  // Partially labelled support: only count rows with crossing_present or generator_present filled
   const flaggedLabelled = flagged.filter(
     (r) => r.crossing_present !== '' || r.generator_present !== ''
   );
@@ -70,7 +79,6 @@ function summarizeGroup(rows) {
     return cp === 'y' || cp === 'n';
   });
 
-  // True positive: flagged site where generator_present === 'Y' AND crossing_present === 'N'
   const truePositives = flaggedDecisive.filter(
     (r) =>
       r.crossing_present.toLowerCase() === 'n' &&
@@ -89,15 +97,12 @@ function summarizeGroup(rows) {
     nDecisive > 0 ? `${((tp / nDecisive) * 100).toFixed(1)}% (${tp}/${nDecisive})` : 'N/A (n=0)';
   const ci = wilson95(tp, nDecisive);
 
-  // Unflagged checks
   const unflaggedLabelled = unflagged.filter(
     (r) => r.crossing_present !== '' || r.generator_present !== ''
   );
   const unflaggedMissingCrossing = unflaggedLabelled.filter(
     (r) => r.crossing_present.toLowerCase() === 'n'
   );
-
-  const fieldVisited = rows.filter((r) => (r.field_photo ?? '').trim() !== '').length;
 
   return {
     rowsInSample: rows.length,
@@ -110,59 +115,108 @@ function summarizeGroup(rows) {
     generatorPresent_N: generatorFailures.length,
     unflaggedLabelled_n: unflaggedLabelled.length,
     unflaggedActuallyLackCrossing: unflaggedMissingCrossing.length,
-    fieldVisited,
   };
 }
 
-async function main() {
-  const csvPath = path.join(process.cwd(), 'validation', 'sample.csv');
-  const raw = await fs.readFile(csvPath, 'utf8');
-  const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
-  if (lines.length < 2) {
-    console.error('validation/sample.csv has no data rows.');
-    process.exit(1);
-  }
+function printReport(sourceLabel, joinedRows) {
+  console.log(`\n============================================================`);
+  console.log(`SOURCE: ${sourceLabel}`);
+  console.log(`============================================================`);
+  console.log('\n--- Overall ---');
+  console.table([summarizeGroup(joinedRows)]);
 
-  const headers = parseCsvLine(lines[0]);
-  const records = lines.slice(1).map((line) => {
-    const vals = parseCsvLine(line);
-    const obj = {};
-    headers.forEach((h, i) => {
-      obj[h] = (vals[i] ?? '').trim();
-    });
-    return obj;
-  });
-
-  const labelledCount = records.filter(
-    (r) => r.crossing_present !== '' || r.generator_present !== ''
-  ).length;
-
-  if (labelledCount === 0) {
-    console.log(
-      `No manual labels found yet in validation/sample.csv (0/${records.length} rows labelled).`
-    );
-    return;
-  }
-
-  console.log(`\nEvaluating ${labelledCount}/${records.length} labelled rows (partial-file safe):`);
-
-  console.log('\n=== Overall ===');
-  console.table([summarizeGroup(records)]);
-
-  console.log('\n=== Urban vs Rural ===');
+  console.log('\n--- Urban vs Rural ---');
   const byKind = {};
   for (const kind of ['urban', 'rural']) {
-    byKind[kind] = summarizeGroup(records.filter((r) => r.area_kind === kind));
+    byKind[kind] = summarizeGroup(joinedRows.filter((r) => r.area_kind === kind));
   }
   console.table(byKind);
 
-  console.log('\n=== Per-Area ===');
-  const areaIds = [...new Set(records.map((r) => r.area_id))];
+  console.log('\n--- Per-Area ---');
+  const areaIds = [...new Set(joinedRows.map((r) => r.area_id))];
   const byArea = {};
   for (const id of areaIds) {
-    byArea[id] = summarizeGroup(records.filter((r) => r.area_id === id));
+    byArea[id] = summarizeGroup(joinedRows.filter((r) => r.area_id === id));
   }
   console.table(byArea);
+}
+
+async function main() {
+  const labelsArg = process.argv.find((a) => a.startsWith('--labels='))?.split('=')[1];
+  const reviewArg = process.argv.find((a) => a.startsWith('--review='))?.split('=')[1];
+
+  const samplePath = path.join(process.cwd(), 'validation', 'sample.csv');
+  const sampleRows = await readCsv(samplePath);
+  const sampleBySite = new Map(sampleRows.map((r) => [r.site_id, r]));
+
+  const labelsPath = path.resolve(process.cwd(), labelsArg || 'validation/sample.csv');
+  const labelRows = await readCsv(labelsPath);
+
+  const aiJoined = labelRows
+    .map((l) => {
+      const meta = sampleBySite.get(l.site_id) || l;
+      return {
+        ...meta,
+        crossing_present: l.crossing_present ?? '',
+        generator_present: l.generator_present ?? '',
+        labeled_by: l.labeled_by || 'manual',
+      };
+    })
+    .filter((r) => r.area_id);
+
+  const anyLabelled = aiJoined.some(
+    (r) => r.crossing_present !== '' || r.generator_present !== ''
+  );
+  if (!anyLabelled) {
+    console.log(`No labels found yet in ${labelsArg || 'validation/sample.csv'}.`);
+    return;
+  }
+
+  printReport(`AI-assisted / Labels file (${labelsArg || 'validation/sample.csv'})`, aiJoined);
+
+  if (reviewArg) {
+    const reviewPath = path.resolve(process.cwd(), reviewArg);
+    const reviewRows = await readCsv(reviewPath);
+    const reviewBySite = new Map(reviewRows.map((r) => [r.site_id, r]));
+
+    const reviewedRows = reviewRows.filter((r) => r.reviewer_decision !== '');
+    const changedRows = reviewedRows.filter(
+      (r) => r.reviewer_decision.toLowerCase() === 'disagree'
+    );
+    const random15 = reviewedRows.filter((r) =>
+      r.review_reason.includes('random_15')
+    );
+    const random15Agree = random15.filter(
+      (r) => r.reviewer_decision.toLowerCase() === 'agree'
+    );
+
+    console.log(`\n--- Human Review Summary (${reviewArg}) ---`);
+    console.log(`Reviewed rows: ${reviewedRows.length}/${reviewRows.length}`);
+    console.log(`Labels changed (disagree): ${changedRows.length}`);
+    console.log(
+      `Agreement rate on random-15 check: ${
+        random15.length > 0
+          ? `${((random15Agree.length / random15.length) * 100).toFixed(1)}% (${random15Agree.length}/${random15.length})`
+          : 'Pending (0/15 reviewed)'
+      }`
+    );
+
+    if (reviewedRows.length > 0) {
+      const merged = aiJoined.map((r) => {
+        const rev = reviewBySite.get(r.site_id);
+        if (!rev || rev.reviewer_decision === '') return r;
+        if (rev.reviewer_decision.toLowerCase() === 'disagree') {
+          return {
+            ...r,
+            crossing_present: rev.reviewer_crossing_present || r.crossing_present,
+            generator_present: rev.reviewer_generator_present || r.generator_present,
+          };
+        }
+        return r;
+      });
+      printReport(`After human review (${reviewArg})`, merged);
+    }
+  }
 
   console.log(
     '\nNOTE: The unflagged sample (10 sites total across all 4 areas) is too small to estimate a reliable false-negative rate.'
