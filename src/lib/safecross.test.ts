@@ -4,6 +4,8 @@ import {
   analyzeSnapshot,
   classifyCrossing,
   computeScore,
+  deduplicateGenerators,
+  isElevatedOrUnderground,
   parseMaxspeedKmh,
   resolveRoadSpeed,
   snapPointToPolyline,
@@ -19,19 +21,25 @@ test('parseMaxspeedKmh handles km/h, mph, and invalid values', () => {
   assert.equal(parseMaxspeedKmh(undefined), null);
 });
 
-test('resolveRoadSpeed labels maxspeed tag vs road_class_proxy', () => {
-  const tagged = resolveRoadSpeed({ highway: 'residential', maxspeed: '40' });
-  assert.equal(tagged.eligible, true);
-  assert.equal(tagged.speedSource, 'maxspeed_tag');
-  assert.equal(tagged.speedKmh, 40);
+test('resolveRoadSpeed labels maxspeed tag vs road_class_proxy and enforces >=50 on minor roads', () => {
+  const slowResidential = resolveRoadSpeed({ highway: 'residential', maxspeed: '40' });
+  assert.equal(slowResidential.eligible, false);
+
+  const slowTertiary = resolveRoadSpeed({ highway: 'tertiary', maxspeed: '45' });
+  assert.equal(slowTertiary.eligible, false);
+
+  const fastResidential = resolveRoadSpeed({ highway: 'residential', maxspeed: '50' });
+  assert.equal(fastResidential.eligible, true);
+  assert.equal(fastResidential.speedSource, 'maxspeed_tag');
+  assert.equal(fastResidential.speedKmh, 50);
 
   const proxy = resolveRoadSpeed({ highway: 'primary' });
   assert.equal(proxy.eligible, true);
   assert.equal(proxy.speedSource, 'road_class_proxy');
   assert.equal(proxy.speedKmh, 60);
 
-  const slow = resolveRoadSpeed({ highway: 'residential' });
-  assert.equal(slow.eligible, false);
+  const untaggedResidential = resolveRoadSpeed({ highway: 'residential' });
+  assert.equal(untaggedResidential.eligible, false);
 });
 
 test('snapPointToPolyline computes perpendicular distance and along-road offset', () => {
@@ -212,4 +220,68 @@ test('buildSurveyCsv and buildSurveyGeoJson serialize sites and checked_on_groun
   assert.equal(gj.features.length, 2);
   assert.equal(gj.features[0].properties.checkedOnGround, true);
   assert.equal(gj.features[1].properties.checkedOnGround, false);
+});
+
+test('isElevatedOrUnderground excludes bridge, tunnel, layer > 0, and flyover names', () => {
+  assert.equal(isElevatedOrUnderground({ highway: 'trunk', bridge: 'yes' }), true);
+  assert.equal(isElevatedOrUnderground({ highway: 'primary', tunnel: 'yes' }), true);
+  assert.equal(isElevatedOrUnderground({ highway: 'primary', layer: '1' }), true);
+  assert.equal(isElevatedOrUnderground({ highway: 'trunk', name: 'Mohan Nagar Flyover' }), true);
+  assert.equal(isElevatedOrUnderground({ highway: 'primary', name: 'GT Road', layer: '0' }), false);
+});
+
+test('elevated flyover is skipped in favor of nearest at-grade road (or site skipped if none)', () => {
+  const snap = makeFixtureSnapshot(false);
+  // Make the only road a flyover -> all sites should be skipped
+  snap.roads[0].tags = { highway: 'trunk', name: 'Test Flyover', bridge: 'yes', layer: '1' };
+  const skipped = analyzeSnapshot(snap);
+  assert.equal(skipped.stats.totalFastRoads, 0);
+  assert.equal(skipped.sites.length, 0);
+
+  // Add an at-grade secondary road 40 m north of the school -> school matches the at-grade road
+  snap.roads.push({
+    type: 'way',
+    id: 1002,
+    tags: { highway: 'secondary', name: 'At-Grade Service Arterial' },
+    geometry: [
+      { lat: 28.6604, lon: 77.4000 },
+      { lat: 28.6604, lon: 77.4050 },
+    ],
+  });
+  const matched = analyzeSnapshot(snap);
+  assert.equal(matched.stats.totalFastRoads, 1);
+  const school = matched.sites.find((s) => s.osmId === 2001);
+  assert.equal(school?.roadId, 1002);
+  assert.equal(school?.roadName, 'At-Grade Service Arterial');
+});
+
+test('deduplicateGenerators merges same-type generators within 30 m and keeps the named one', () => {
+  const elements: OsmSnapshot['generators'] = [
+    {
+      type: 'node',
+      id: 1,
+      lat: 28.6600,
+      lon: 77.4000,
+      tags: { highway: 'bus_stop' }, // unnamed
+    },
+    {
+      type: 'node',
+      id: 2,
+      lat: 28.6601, // ~11 m away
+      lon: 77.4000,
+      tags: { highway: 'bus_stop', name: 'Sector 10 Bus Stop' }, // named
+    },
+    {
+      type: 'node',
+      id: 3,
+      lat: 28.66005, // ~5.5 m away, different type -> should NOT merge
+      lon: 77.4000,
+      tags: { amenity: 'school', name: 'Sector 10 School' },
+    },
+  ];
+  const kept = deduplicateGenerators(elements);
+  assert.equal(kept.length, 2);
+  const busStop = kept.find((k) => k.generatorType === 'bus_stop');
+  assert.equal(busStop?.el.id, 2);
+  assert.equal(busStop?.el.tags?.name, 'Sector 10 Bus Stop');
 });

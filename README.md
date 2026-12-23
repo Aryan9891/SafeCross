@@ -18,7 +18,7 @@ Municipal and highway engineers often lack a fast, transparent, zero-cost way to
 
 SafeCross is a deterministic, open-data screening tool (no AI model, no API key, no paid services) that:
 
-1. Identifies pedestrian generators (`school`, `hospital`, `clinic`, `bus_stop`, `marketplace`, `college`, `university`, `place_of_worship`) within **50 m** of fast roads (`trunk`, `primary`, `secondary`, or any road with `maxspeed >= 40`).
+1. Identifies pedestrian generators (`school`, `hospital`, `clinic`, `bus_stop`, `marketplace`, `college`, `university`, `place_of_worship`) within **50 m** of at-grade fast roads (`trunk`, `primary`, `secondary`, or any road with `maxspeed >= 50`), ignoring elevated/underground ways (`bridge`, `tunnel`, `layer > 0`, or `"flyover"` in the road name) and merging near-duplicate same-type generators within **30 m**.
 2. Checks whether a mapped crossing, traffic signal, footbridge, or underpass exists within **100 m** (see exact rule below).
 3. Ranks candidate gaps into a field-survey work list with transparent priority scores, data-confidence indicators, and one-click CSV, GeoJSON, and printable PDF survey-sheet exports.
 
@@ -27,8 +27,8 @@ SafeCross is a deterministic, open-data screening tool (no AI model, no API key,
 ## 3. How It Works
 
 ### Exact Crossing Rule (including 100 m Straight-Line Fallback)
-1. **Road eligibility:** A road way is eligible if its `highway` tag is `trunk`, `trunk_link`, `primary`, `primary_link`, `secondary`, or `secondary_link`, or if its parsed `maxspeed >= 40` km/h.
-2. **Generator proximity:** A generator is eligible if its perpendicular distance to an eligible road polyline is `<= 50 m`.
+1. **Road eligibility:** A road way is eligible if it is at-grade (not `bridge`, `tunnel`, `layer > 0`, or `"flyover"` in `name`) and its `highway` tag is `trunk`, `trunk_link`, `primary`, `primary_link`, `secondary`, or `secondary_link`, or its parsed `maxspeed >= 50` km/h. (Speeds of 40–45 km/h on `residential`, `tertiary`, or `unclassified` roads are excluded.)
+2. **Generator deduplication & proximity:** Near-duplicate generators of the same type within `30 m` are merged (keeping the named one). A generator is eligible if its perpendicular distance to an eligible at-grade road polyline is `<= 50 m`.
 3. **Primary crossing check (along-road):** For every mapped crossing (`highway=crossing`, `highway=traffic_signals`, `crossing=*`, `footway=crossing`, or pedestrian `bridge`/`tunnel`), snap it to the same matched road way. If it lies within `30 m` of that way and `<= 100 m` along the way from the generator's snapped point, the site is marked **unflagged** (`Crossing mapped <=100m`).
 4. **100 m straight-line fallback:** Because OpenStreetMap frequently splits Indian dual-carriageway arterials and junctions into separate way IDs, if step 3 finds no crossing `<= 100 m` along the matched way, SafeCross also checks direct straight-line (haversine) distance from the generator to any crossing in the snapshot. If `<= 100 m`, the site is marked **unflagged**.
 5. **Candidate gap:** If neither check finds a crossing `<= 100 m`, the site is **flagged** as a *candidate gap to verify*.
@@ -53,7 +53,7 @@ Priority labels: **HIGH** (`>= 75`, flagged), **MEDIUM** (`55–74`, flagged), *
 
 ```bash
 npm install
-npm test          # Runs 9 unit tests (edge cases, hand-made fixture, sanity logic test, fallback, exports)
+npm test          # Runs 12 unit tests (edge cases, hand-made fixtures, sanity logic test, fallback, exports)
 npm run build     # Builds the static Next.js app (out/)
 npm run dev       # Starts local dev server at http://localhost:3000
 ```
@@ -61,7 +61,7 @@ npm run dev       # Starts local dev server at http://localhost:3000
 Additional reproducible scripts (run against saved snapshots in `data/`, no live Overpass needed):
 ```bash
 npm run summarize # Prints per-area road, generator, missing-tag, and sanity-test counts
-npm run sample    # Generates validation/sample.csv with fixed seed 20261225
+npm run sample    # Generates validation/sample.csv with fixed seed 20261224
 npm run evaluate  # Computes precision (with Wilson 95% CI) and failure breakdown from validation/sample.csv
 ```
 
@@ -71,12 +71,12 @@ npm run evaluate  # Computes precision (with Wilson 95% CI) and failure breakdow
 
 All app views and tests run from static Overpass API snapshots saved in `data/`:
 
-| Area | Kind | BBox `[S, W, N, E]` | Fast Roads | Missing `maxspeed` | Missing `sidewalk` | Crossings | Eligible (≤50 m) | Flagged | Unflagged |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|
-| **Ghaziabad (Urban)** | Urban | `28.625, 77.330, 28.695, 77.465` | 740 | 70% | 100% | 136 | 59 | 54 | 5 |
-| **Rural NH-9 (Dasna–Hapur)** | Rural | `28.665, 77.520, 28.745, 77.790` | 338 | 41% | 100% | 7 | 9 | 8 | 1 |
-| **Rural NH-58 (Muradnagar–Modinagar)** | Rural | `28.765, 77.485, 28.855, 77.600` | 66 | 42% | 100% | 5 | 15 | 14 | 1 |
-| **Bhubaneswar (Urban)** | Urban | `20.245, 85.800, 20.315, 85.865` | 267 | 97% | 96% | 40 | 33 | 30 | 3 |
+| Area | Kind | BBox `[S, W, N, E]` | Eligible (≤50 m) | Flagged | Unflagged |
+|---|---|---|---:|---:|---:|
+| **Ghaziabad (Urban)** | Urban | `28.625, 77.330, 28.695, 77.465` | 45 | 40 | 5 |
+| **Rural NH-9 (Dasna–Hapur)** | Rural | `28.665, 77.520, 28.745, 77.790` | 7 | 6 | 1 |
+| **Rural NH-58 (Muradnagar–Modinagar)** | Rural | `28.765, 77.485, 28.855, 77.600` | 13 | 12 | 1 |
+| **Bhubaneswar (Urban)** | Urban | `20.245, 85.800, 20.315, 85.865` | 29 | 26 | 3 |
 
 ### Data & Library Credits
 - **Map & Infrastructure Data:** `© OpenStreetMap contributors` (ODbL), fetched via Overpass API.
@@ -88,13 +88,13 @@ All app views and tests run from static Overpass API snapshots saved in `data/`:
 ## 6. Results (with Failures)
 
 - **Sanity logic check** (removing all crossings from each snapshot to verify covered sites become flagged):
-  - Ghaziabad: `54 -> 59` (all 5 covered sites flagged)
-  - Rural NH-9: `8 -> 9` (1 covered site flagged)
-  - Rural NH-58: `14 -> 15` (1 covered site flagged)
-  - Bhubaneswar: `30 -> 33` (all 3 covered sites flagged)
+  - Ghaziabad: `40 -> 45` (all 5 covered sites flagged)
+  - Rural NH-9: `6 -> 7` (1 covered site flagged)
+  - Rural NH-58: `12 -> 13` (1 covered site flagged)
+  - Bhubaneswar: `26 -> 29` (all 3 covered sites flagged)
   *(This is a logic test only, not real-world accuracy.)*
-- **Ground-truth validation (`validation/sample.csv`, fixed seed `20261225`):**
-  - 72 sites sampled without padding (Ghaziabad: 30 flagged + 5 unflagged; Rural NH-9: 8 + 1; Rural NH-58: 14 + 1; Bhubaneswar: 10 + 3), sorted by a seeded `random_order` column.
+- **Pre-labelling engine refinement (23 Dec, before any labels were recorded):** Excluded elevated/underground ways (`bridge`, `tunnel`, `layer > 0`, or `"flyover"` in name), raised minor-road `maxspeed` threshold to `>= 50 km/h`, and merged same-type duplicate generators within `30 m` (keeping named). Then regenerated `validation/sample.csv` once with fixed seed `20261224` (**68 rows**: Ghaziabad 30 flagged + 5 unflagged; Rural NH-9 6 + 1; Rural NH-58 12 + 1; Bhubaneswar 10 + 3), sorted by `random_order`.
+- **Ground-truth validation (`validation/sample.csv`, fixed seed `20261224`):**
   - **Status:** Pending manual imagery/ground labelling (24 December).
   - *Methodology notes:* Bhubaneswar labels rely on map imagery only. In Ghaziabad, only a few sites will be visited in person, and field visits will be stated separately from imagery checks. Across all 4 areas, only 10 unflagged sites exist in OSM, which is too small to estimate a reliable false-negative rate.
 

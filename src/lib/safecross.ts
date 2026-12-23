@@ -125,6 +125,17 @@ export function parseMaxspeedKmh(raw?: string): number | null {
   return Math.round(val);
 }
 
+export function isElevatedOrUnderground(tags: Record<string, string> = {}): boolean {
+  if (tags.bridge && tags.bridge.toLowerCase() !== 'no') return true;
+  if (tags.tunnel && tags.tunnel.toLowerCase() !== 'no') return true;
+  if (tags.layer !== undefined) {
+    const layer = Number(tags.layer);
+    if (Number.isFinite(layer) && layer > 0) return true;
+  }
+  if (tags.name && /\bflyover\b/i.test(tags.name)) return true;
+  return false;
+}
+
 export function resolveRoadSpeed(tags: Record<string, string> = {}): {
   eligible: boolean;
   speedKmh: number;
@@ -132,10 +143,18 @@ export function resolveRoadSpeed(tags: Record<string, string> = {}): {
   roadClass: string;
 } {
   const roadClass = tags.highway ?? 'unknown';
+  if (isElevatedOrUnderground(tags)) {
+    return {
+      eligible: false,
+      speedKmh: 0,
+      speedSource: 'road_class_proxy',
+      roadClass,
+    };
+  }
   const parsedSpeed = parseMaxspeedKmh(tags.maxspeed);
   if (parsedSpeed !== null) {
     return {
-      eligible: FAST_ROAD_CLASSES.has(roadClass) || parsedSpeed >= 40,
+      eligible: FAST_ROAD_CLASSES.has(roadClass) || parsedSpeed >= 50,
       speedKmh: parsedSpeed,
       speedSource: 'maxspeed_tag',
       roadClass,
@@ -262,6 +281,44 @@ export function computeScore(params: {
   };
 }
 
+export const DUPLICATE_GENERATOR_MERGE_M = 30;
+
+export function deduplicateGenerators(
+  elements: OsmElement[]
+): Array<{ el: OsmElement; center: OsmLatLon; generatorType: GeneratorKind }> {
+  const parsed: Array<{ el: OsmElement; center: OsmLatLon; generatorType: GeneratorKind }> = [];
+  const seenIds = new Set<string>();
+
+  for (const g of elements) {
+    const uid = `${g.type}/${g.id}`;
+    if (seenIds.has(uid)) continue;
+    seenIds.add(uid);
+
+    const center = getElementCenter(g);
+    const generatorType = classifyGenerator(g.tags);
+    if (!center || !generatorType) continue;
+    parsed.push({ el: g, center, generatorType });
+  }
+
+  // Prefer named generators first so merging within 30 m keeps the named one
+  parsed.sort((a, b) => {
+    const aNamed = a.el.tags?.name ? 1 : 0;
+    const bNamed = b.el.tags?.name ? 1 : 0;
+    return bNamed - aNamed;
+  });
+
+  const kept: typeof parsed = [];
+  for (const item of parsed) {
+    const isDup = kept.some(
+      (k) =>
+        k.generatorType === item.generatorType &&
+        haversineMeters(k.center, item.center) <= DUPLICATE_GENERATOR_MERGE_M
+    );
+    if (!isDup) kept.push(item);
+  }
+  return kept;
+}
+
 export function analyzeSnapshot(snapshot: OsmSnapshot): {
   sites: ScreenedSite[];
   stats: AreaStats;
@@ -304,17 +361,11 @@ export function analyzeSnapshot(snapshot: OsmSnapshot): {
     if (center && kind) parsedCrossings.push({ center, kind });
   }
 
+  const dedupedGenerators = deduplicateGenerators(snapshot.generators);
   const sites: ScreenedSite[] = [];
-  const seenGeneratorIds = new Set<string>();
 
-  for (const g of snapshot.generators) {
+  for (const { el: g, center, generatorType } of dedupedGenerators) {
     const uid = `${g.type}/${g.id}`;
-    if (seenGeneratorIds.has(uid)) continue;
-    seenGeneratorIds.add(uid);
-
-    const center = getElementCenter(g);
-    const generatorType = classifyGenerator(g.tags);
-    if (!center || !generatorType) continue;
 
     let bestRoad: (typeof fastRoads)[number] | null = null;
     let bestSnap: PolylineSnapResult | null = null;

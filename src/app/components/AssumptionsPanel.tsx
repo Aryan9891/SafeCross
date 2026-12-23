@@ -56,14 +56,22 @@ export function AssumptionsPanel() {
           </div>
 
           <div>
-            <strong>Exact Crossing &amp; Speed Proxy Rules</strong>
+            <strong>Exact Crossing, Eligibility &amp; Speed Proxy Rules</strong>
             <p style={{ margin: '6px 0 0', color: 'var(--ink-muted)' }}>
-              1) Generator within <span className="mono">50 m</span> of a{' '}
+              1) Generator within <span className="mono">50 m</span> of an at-grade{' '}
               <span className="mono">trunk/primary/secondary</span> way (or{' '}
-              <span className="mono">maxspeed &ge; 40</span>). 2) Check for a mapped crossing,
-              signal, footbridge, or underpass within <span className="mono">30 m</span> of that
-              road way and <span className="mono">&le; 100 m</span> along it. 3) <strong>Fallback:</strong>{' '}
-              if none is found along that way (e.g. split carriageway or junction), check direct
+              <span className="mono">maxspeed &ge; 50</span> on other roads;{' '}
+              <span className="mono">40–45 km/h</span> on residential/tertiary/unclassified is
+              excluded). Elevated/underground ways (<span className="mono">bridge</span>,{' '}
+              <span className="mono">tunnel</span>, <span className="mono">layer &gt; 0</span>, or{' '}
+              <span className="mono">flyover</span>) are ignored. Same-type generators within{' '}
+              <span className="mono">30 m</span> are merged (keeping named).
+            </p>
+            <p style={{ margin: '6px 0 0', color: 'var(--ink-muted)' }}>
+              2) Check for a mapped crossing, signal, footbridge, or underpass within{' '}
+              <span className="mono">30 m</span> of that road way and{' '}
+              <span className="mono">&le; 100 m</span> along it. 3) <strong>Fallback:</strong> if
+              none is found along that way (e.g. split carriageway or junction), check direct
               straight-line distance <span className="mono">&le; 100 m</span> from the generator to
               any crossing in the snapshot.
             </p>
