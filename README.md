@@ -87,16 +87,14 @@ All app views and tests run from static Overpass API snapshots saved in `data/`:
 
 ## 6. Results (with Failures)
 
-- **Sanity logic check** (removing all crossings from each snapshot to verify covered sites become flagged):
-  - Ghaziabad: `35 -> 40` (all 5 covered sites flagged)
-  - Rural NH-9: `6 -> 7` (1 covered site flagged)
-  - Rural NH-58: `12 -> 13` (1 covered site flagged)
-  - Bhubaneswar: `26 -> 29` (all 3 covered sites flagged)
-  *(This is a logic test only, not real-world accuracy.)*
-- **Pre-labelling engine refinement (23 Dec, before any labels were recorded):** Excluded `motorway`/`motorway_link` ways (pedestrians not permitted) and elevated/underground ways (`bridge`, `tunnel`, `layer > 0`, or `"flyover"` in name), raised minor-road `maxspeed` threshold to `>= 50 km/h`, and merged same-type duplicate generators within `30 m` (keeping named). Then regenerated `validation/sample.csv` once with fixed seed `20261223` (**68 rows**: Ghaziabad 30 flagged + 5 unflagged; Rural NH-9 6 + 1; Rural NH-58 12 + 1; Bhubaneswar 10 + 3), sorted by `random_order`.
-- **Ground-truth validation (`validation/sample.csv`, fixed seed `20261223`):**
-  - **Status:** Pending manual imagery/ground labelling (24 December).
-  - *Methodology notes:* Bhubaneswar labels rely on map imagery only. In Ghaziabad, only a few sites will be visited in person, and field visits will be stated separately from imagery checks. Across all 4 areas, only 10 unflagged sites exist in OSM, which is too small to estimate a reliable false-negative rate.
+> **RESULTS TO COME:** Validation results from the frozen `validation/sample.csv` (seed `20261223`) and the sanity logic check summary will be populated here after 24 December manual labelling and `npm run evaluate`.
+
+- **Pre-labelling engine freeze (23 Dec, before any labels were recorded):** Excluded `motorway`/`motorway_link` ways (pedestrians not permitted) and elevated/underground ways (`bridge`, `tunnel`, `layer > 0`, or `"flyover"` in name), raised minor-road `maxspeed` threshold to `>= 50 km/h`, and merged same-type duplicate generators within `30 m` (keeping named).
+- **Methodology notes (to be reported with final results):**
+  - Bhubaneswar labels rely on map imagery only.
+  - In Ghaziabad, only a few sites will be visited in person; field visits will be stated separately from imagery checks.
+  - The unflagged OSM sample is small and cannot support a reliable false-negative rate.
+  - Official road-death and crossing-cost references: *TO VERIFY — awaiting confirmed official MoRTH and PWD/NHAI sources.*
 
 ---
 

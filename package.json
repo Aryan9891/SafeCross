@@ -12,7 +12,9 @@
     "fetch-osm": "node scripts/fetch-osm.mjs",
     "summarize": "node scripts/summarize-areas.mjs",
     "sample": "node scripts/generate-sample.mjs",
-    "evaluate": "node scripts/evaluate-validation.mjs"
+    "evaluate": "node scripts/evaluate-validation.mjs",
+    "pdfs": "node scripts/build-pdfs.mjs",
+    "zip": "node scripts/make-zip.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
