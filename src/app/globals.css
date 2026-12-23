@@ -1,0 +1,476 @@
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --bg-paper: #f6f5f0;
+  --bg-panel: #fbfaf6;
+  --bg-grid: #e5e2d8;
+  --ink: #141517;
+  --ink-muted: #55585f;
+  --ink-subtle: #6e727a;
+  --border: #c9c5b8;
+  --border-strong: #141517;
+  --signal: #c8371b;
+  --signal-tint: #faebe7;
+  --signal-ink: #8e230f;
+  --grey-tint: #eceae2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-paper);
+  background-image:
+    linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+/* Header & Shell */
+.shell {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 12px 16px 24px;
+}
+
+.topbar {
+  background: var(--bg-panel);
+  border: 1.5px solid var(--border-strong);
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.brand-sub {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+
+.disclaimer-tag {
+  display: inline-block;
+  border: 1px solid var(--border-strong);
+  background: var(--grey-tint);
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Area Tabs & Comparison Strip */
+.area-bar {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.area-tab {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  padding: 7px 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.area-tab[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg-panel);
+  font-weight: 600;
+}
+
+.stats-strip {
+  margin-top: 10px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  padding: 10px 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+}
+
+.stat-cell {
+  border-left: 2px solid var(--border);
+  padding-left: 10px;
+}
+
+.stat-cell:first-child {
+  border-left: none;
+  padding-left: 0;
+}
+
+.stat-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.stat-value {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+/* Main Split: Map Left, Work List Right */
+.workspace {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.panel {
+  background: var(--bg-panel);
+  border: 1.5px solid var(--border-strong);
+}
+
+.panel-header {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Map Container */
+.map-wrap {
+  position: relative;
+  height: 600px;
+  background: var(--bg-paper);
+  background-image:
+    linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.map-offline-banner {
+  position: absolute;
+  top: 8px;
+  left: 50px;
+  right: 12px;
+  z-index: 800;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  padding: 6px 10px;
+  font-size: 0.78rem;
+}
+
+.map-legend {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1.5px solid var(--ink);
+}
+
+/* Work List */
+.filter-bar {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.input,
+.select {
+  background: #fff;
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  padding: 6px 8px;
+  font-size: 0.84rem;
+  font-family: inherit;
+}
+
+.input {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.work-scroll {
+  max-height: 552px;
+  overflow-y: auto;
+}
+
+.site-card {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+
+.site-card[data-selected="true"] {
+  background: #f0eee5;
+  border-left: 4px solid var(--ink);
+  padding-left: 10px;
+}
+
+.site-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.site-name-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.site-name-btn:hover {
+  text-decoration: underline;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border: 1px solid var(--border-strong);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.badge-high {
+  background: var(--signal);
+  color: #fff;
+  border-color: var(--signal);
+}
+
+.badge-medium {
+  background: var(--signal-tint);
+  color: var(--signal-ink);
+  border-color: var(--signal);
+}
+
+.badge-low {
+  background: var(--grey-tint);
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+.site-meta {
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 4px 12px;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.site-actions {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.btn:hover {
+  background: var(--grey-tint);
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: var(--bg-panel);
+}
+
+.btn-primary:hover {
+  background: #2c2f36;
+}
+
+/* Assumptions & Comparison */
+.assumptions-panel {
+  margin-top: 12px;
+  background: var(--bg-panel);
+  border: 1.5px solid var(--border-strong);
+  padding: 12px 16px;
+}
+
+.assumptions-grid {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  font-size: 0.84rem;
+}
+
+.empty-box {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.footer {
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Print / Survey Sheet PDF View */
+.print-only {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  .map-wrap {
+    height: 360px;
+  }
+  .work-scroll {
+    max-height: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .shell {
+    padding: 8px 8px 18px;
+  }
+  .topbar {
+    padding: 10px;
+  }
+  .map-wrap {
+    height: 290px;
+  }
+}
+
+@media print {
+  body {
+    background: #fff !important;
+    background-image: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+  }
+  .print-table th,
+  .print-table td {
+    border: 1px solid #333;
+    padding: 4px 6px;
+    text-align: left;
+  }
+}
