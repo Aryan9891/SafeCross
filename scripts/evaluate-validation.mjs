@@ -1,4 +1,5 @@
-// Compute real validation precision & failure breakdown from validation/sample.csv
+// Compute real validation precision (with Wilson 95% CI) & failure breakdown.
+// Supports partially labelled validation/sample.csv (evaluates only labelled rows and reports n).
 // Usage: node scripts/evaluate-validation.mjs
 
 import fs from 'node:fs/promises';
@@ -33,58 +34,83 @@ function parseCsvLine(line) {
   return out;
 }
 
+/**
+ * Wilson score 95% confidence interval for a binomial proportion k / n.
+ */
+function wilson95(k, n) {
+  if (n <= 0) return { low: 0, high: 0, formatted: 'N/A' };
+  const z = 1.96;
+  const p = k / n;
+  const z2 = z * z;
+  const denom = 1 + z2 / n;
+  const center = (p + z2 / (2 * n)) / denom;
+  const half = (z * Math.sqrt((p * (1 - p) + z2 / (4 * n)) / n)) / denom;
+  const low = Math.max(0, center - half);
+  const high = Math.min(1, center + half);
+  return {
+    low,
+    high,
+    formatted: `${(low * 100).toFixed(1)}%–${(high * 100).toFixed(1)}%`,
+  };
+}
+
 function summarizeGroup(rows) {
   const flagged = rows.filter((r) => r.sample_group === 'flagged');
   const unflagged = rows.filter((r) => r.sample_group === 'unflagged');
 
-  const labeledFlagged = flagged.filter((r) => r.crossing_present || r.generator_present);
-  const unclearFlagged = flagged.filter(
+  // Partially labelled support: only count rows with crossing_present or generator_present filled
+  const flaggedLabelled = flagged.filter(
+    (r) => r.crossing_present !== '' || r.generator_present !== ''
+  );
+  const flaggedUnclear = flaggedLabelled.filter(
     (r) => r.crossing_present.toLowerCase() === 'unclear'
   );
-  const decisiveFlagged = flagged.filter((r) => {
+  const flaggedDecisive = flaggedLabelled.filter((r) => {
     const cp = r.crossing_present.toLowerCase();
     return cp === 'y' || cp === 'n';
   });
 
-  // True Positive: flagged site where generator_present === 'Y' AND crossing_present === 'N'
-  const truePositives = decisiveFlagged.filter(
+  // True positive: flagged site where generator_present === 'Y' AND crossing_present === 'N'
+  const truePositives = flaggedDecisive.filter(
     (r) =>
       r.crossing_present.toLowerCase() === 'n' &&
       r.generator_present.toLowerCase() === 'y'
   );
-  // False positives
-  const unmappedCrossings = decisiveFlagged.filter(
+  const unmappedCrossings = flaggedDecisive.filter(
     (r) => r.crossing_present.toLowerCase() === 'y'
   );
-  const wrongGenerator = decisiveFlagged.filter(
-    (r) =>
-      r.crossing_present.toLowerCase() === 'n' &&
-      r.generator_present.toLowerCase() === 'n'
-  );
-  const missingSpeedAmongFailures = [...unmappedCrossings, ...wrongGenerator].filter(
-    (r) => r.speed_source === 'road_class_proxy'
+  const generatorFailures = flaggedDecisive.filter(
+    (r) => r.generator_present.toLowerCase() === 'n'
   );
 
-  const precision =
-    decisiveFlagged.length > 0
-      ? ((truePositives.length / decisiveFlagged.length) * 100).toFixed(1) + '%'
-      : 'N/A';
+  const nDecisive = flaggedDecisive.length;
+  const tp = truePositives.length;
+  const precisionPct =
+    nDecisive > 0 ? `${((tp / nDecisive) * 100).toFixed(1)}% (${tp}/${nDecisive})` : 'N/A (n=0)';
+  const ci = wilson95(tp, nDecisive);
 
-  const fieldVisited = rows.filter((r) => r.field_photo.trim() !== '').length;
+  // Unflagged checks
+  const unflaggedLabelled = unflagged.filter(
+    (r) => r.crossing_present !== '' || r.generator_present !== ''
+  );
+  const unflaggedMissingCrossing = unflaggedLabelled.filter(
+    (r) => r.crossing_present.toLowerCase() === 'n'
+  );
+
+  const fieldVisited = rows.filter((r) => (r.field_photo ?? '').trim() !== '').length;
 
   return {
-    totalRows: rows.length,
-    flaggedTotal: flagged.length,
-    flaggedLabeled: labeledFlagged.length,
-    flaggedUnclear: unclearFlagged.length,
-    flaggedDecisive: decisiveFlagged.length,
-    truePositives: truePositives.length,
-    precision,
-    falsePositives_unmappedCrossing: unmappedCrossings.length,
-    falsePositives_wrongGenerator: wrongGenerator.length,
-    failuresWithMissingMaxspeed: missingSpeedAmongFailures.length,
-    unflaggedTotal: unflagged.length,
-    fieldVisitedCount: fieldVisited,
+    rowsInSample: rows.length,
+    flaggedLabelled_n: flaggedLabelled.length,
+    flaggedUnclear: flaggedUnclear.length,
+    flaggedDecisive_n: nDecisive,
+    flaggedPrecision: precisionPct,
+    wilson95CI: ci.formatted,
+    unmappedCrossing_FP: unmappedCrossings.length,
+    generatorPresent_N: generatorFailures.length,
+    unflaggedLabelled_n: unflaggedLabelled.length,
+    unflaggedActuallyLackCrossing: unflaggedMissingCrossing.length,
+    fieldVisited,
   };
 }
 
@@ -107,18 +133,20 @@ async function main() {
     return obj;
   });
 
-  const anyLabeled = records.some(
+  const labelledCount = records.filter(
     (r) => r.crossing_present !== '' || r.generator_present !== ''
-  );
-  if (!anyLabeled) {
+  ).length;
+
+  if (labelledCount === 0) {
     console.log(
-      'No manual labels found yet in validation/sample.csv (crossing_present / generator_present are empty).'
+      `No manual labels found yet in validation/sample.csv (0/${records.length} rows labelled).`
     );
-    console.log(`Total rows ready for labelling: ${records.length}`);
     return;
   }
 
-  console.log('\n=== Overall Validation Summary ===');
+  console.log(`\nEvaluating ${labelledCount}/${records.length} labelled rows (partial-file safe):`);
+
+  console.log('\n=== Overall ===');
   console.table([summarizeGroup(records)]);
 
   console.log('\n=== Urban vs Rural ===');
@@ -128,13 +156,17 @@ async function main() {
   }
   console.table(byKind);
 
-  console.log('\n=== Per-Area Breakdown ===');
+  console.log('\n=== Per-Area ===');
   const areaIds = [...new Set(records.map((r) => r.area_id))];
   const byArea = {};
   for (const id of areaIds) {
     byArea[id] = summarizeGroup(records.filter((r) => r.area_id === id));
   }
   console.table(byArea);
+
+  console.log(
+    '\nNOTE: The unflagged sample (10 sites total across all 4 areas) is too small to estimate a reliable false-negative rate.'
+  );
 }
 
 main().catch((err) => {
