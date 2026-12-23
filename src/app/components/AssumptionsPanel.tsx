@@ -62,10 +62,12 @@ export function AssumptionsPanel() {
               <span className="mono">trunk/primary/secondary</span> way (or{' '}
               <span className="mono">maxspeed &ge; 50</span> on other roads;{' '}
               <span className="mono">40–45 km/h</span> on residential/tertiary/unclassified is
-              excluded). Elevated/underground ways (<span className="mono">bridge</span>,{' '}
-              <span className="mono">tunnel</span>, <span className="mono">layer &gt; 0</span>, or{' '}
-              <span className="mono">flyover</span>) are ignored. Same-type generators within{' '}
-              <span className="mono">30 m</span> are merged (keeping named).
+              excluded). <span className="mono">motorway</span>,{' '}
+              <span className="mono">motorway_link</span>, and elevated/underground ways (
+              <span className="mono">bridge</span>, <span className="mono">tunnel</span>,{' '}
+              <span className="mono">layer &gt; 0</span>, or <span className="mono">flyover</span>)
+              are ignored. Same-type generators within <span className="mono">30 m</span> are
+              merged (keeping named).
             </p>
             <p style={{ margin: '6px 0 0', color: 'var(--ink-muted)' }}>
               2) Check for a mapped crossing, signal, footbridge, or underpass within{' '}

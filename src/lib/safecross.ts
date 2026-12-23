@@ -143,7 +143,7 @@ export function resolveRoadSpeed(tags: Record<string, string> = {}): {
   roadClass: string;
 } {
   const roadClass = tags.highway ?? 'unknown';
-  if (isElevatedOrUnderground(tags)) {
+  if (roadClass === 'motorway' || roadClass === 'motorway_link' || isElevatedOrUnderground(tags)) {
     return {
       eligible: false,
       speedKmh: 0,

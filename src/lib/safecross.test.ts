@@ -230,6 +230,11 @@ test('isElevatedOrUnderground excludes bridge, tunnel, layer > 0, and flyover na
   assert.equal(isElevatedOrUnderground({ highway: 'primary', name: 'GT Road', layer: '0' }), false);
 });
 
+test('motorway and motorway_link are excluded even when maxspeed >= 50', () => {
+  assert.equal(resolveRoadSpeed({ highway: 'motorway', maxspeed: '100' }).eligible, false);
+  assert.equal(resolveRoadSpeed({ highway: 'motorway_link', maxspeed: '60' }).eligible, false);
+});
+
 test('elevated flyover is skipped in favor of nearest at-grade road (or site skipped if none)', () => {
   const snap = makeFixtureSnapshot(false);
   // Make the only road a flyover -> all sites should be skipped

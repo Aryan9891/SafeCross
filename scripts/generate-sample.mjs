@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { analyzeSnapshot } from '../src/lib/safecross.ts';
 
-export const SAMPLE_SEED = 20261224;
+export const SAMPLE_SEED = 20261223;
 
 // Mulberry32 deterministic PRNG
 function createRng(seed) {
