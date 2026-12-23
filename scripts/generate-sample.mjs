@@ -104,6 +104,7 @@ async function main() {
   }
 
   const header = [
+    'random_order',
     'area_id',
     'area_name',
     'area_kind',
@@ -129,9 +130,18 @@ async function main() {
     'notes',
   ];
 
+  // Assign seeded random_order 1..N across all sampled rows and sort by it
+  const orderPool = shuffleWithRng(
+    Array.from({ length: rows.length }, (_, i) => i + 1),
+    rng
+  );
+  const orderedRows = rows
+    .map((r, i) => [orderPool[i], ...r])
+    .sort((a, b) => a[0] - b[0]);
+
   const csvLines = [
     header.map(csvCell).join(','),
-    ...rows.map((r) => r.map(csvCell).join(',')),
+    ...orderedRows.map((r) => r.map(csvCell).join(',')),
   ];
 
   const outPath = path.join(process.cwd(), 'validation', 'sample.csv');
