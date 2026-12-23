@@ -16,7 +16,7 @@ Municipal and highway engineers often lack a fast, transparent, zero-cost way to
 
 ## 2. Solution Overview
 
-SafeCross is a deterministic, open-data screening tool (no AI model, no API key, no paid services) that:
+SafeCross is a deterministic, open-data screening tool (no AI model, no API key; runs from saved snapshots; map tiles need internet) that:
 
 1. Identifies pedestrian generators (`school`, `hospital`, `clinic`, `bus_stop`, `marketplace`, `college`, `university`, `place_of_worship`) within **50 m** of at-grade fast roads (`trunk`, `primary`, `secondary`, or any road with `maxspeed >= 50`), ignoring elevated/underground ways (`bridge`, `tunnel`, `layer > 0`, or `"flyover"` in the road name) and merging near-duplicate same-type generators within **30 m**.
 2. Checks whether a mapped crossing, traffic signal, footbridge, or underpass exists within **100 m** (see exact rule below).
@@ -79,6 +79,7 @@ All app views and tests run from static Overpass API snapshots saved in `data/`:
 | **Bhubaneswar (Urban)** | Urban | `20.245, 85.800, 20.315, 85.865` | 29 | 26 | 3 |
 
 ### Data & Library Credits
+- **Code License:** MIT License ([LICENSE](LICENSE)).
 - **Map & Infrastructure Data:** `© OpenStreetMap contributors` (ODbL), fetched via Overpass API.
 - **Basemap Tiles:** OpenStreetMap Standard Tile Layer (`tile.openstreetmap.org`), attributed per OSM Tile Usage Policy.
 - **Libraries:** Next.js, React, TypeScript, Leaflet, Node.js built-in test runner.

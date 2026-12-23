@@ -98,27 +98,28 @@ function buildIdeaHtml() {
   </ul>
 
   <h2>4. Proposed Solution</h2>
-  <p>SafeCross is an open-source, deterministic screening web application (Next.js, TypeScript, Leaflet) that runs offline from saved OpenStreetMap snapshots—requiring <strong>no AI model and no API key</strong>. For each pedestrian generator within <code>50 m</code> of an eligible at-grade fast road (<code>trunk</code>, <code>primary</code>, <code>secondary</code>, or <code>maxspeed &ge; 50 km/h</code>; excluding <code>motorway</code>, <code>motorway_link</code>, bridges, tunnels, <code>layer &gt; 0</code>, and flyovers), it checks for a mapped crossing, signal, footbridge, or underpass within <code>100 m</code> along the road (with a <code>100 m</code> straight-line fallback for split carriageways). Sites with no crossing are ranked into a survey work list with CSV, GeoJSON, and printable PDF exports.</p>
+  <p>SafeCross is an open-source (MIT License), deterministic screening web application (Next.js, TypeScript, Leaflet) that <strong>runs from saved snapshots; no AI model; no API key; map tiles need internet</strong> (road geometry and site markers remain visible if tiles are unavailable). For each pedestrian generator within <code>50 m</code> of an eligible at-grade fast road (<code>trunk</code>, <code>primary</code>, <code>secondary</code>, or <code>maxspeed &ge; 50 km/h</code>; excluding <code>motorway</code>, <code>motorway_link</code>, bridges, tunnels, <code>layer &gt; 0</code>, and flyovers), it checks for a mapped crossing, signal, footbridge, or underpass within <code>100 m</code> along the road (with a <code>100 m</code> straight-line fallback for split carriageways). Sites with no crossing are ranked into a survey work list with CSV, GeoJSON, and printable PDF exports.</p>
 
   <h2>5. Novelty</h2>
   <ul>
-    <li><strong>Honest, transparent screening for sparse Indian OSM data:</strong> Explicitly labels whether speed came from an OSM <code>maxspeed</code> tag or a road-class proxy, excludes <code>sidewalk</code> tags from scoring when 96–100% are missing, and surfaces data confidence per site.</li>
-    <li><strong>Zero-cost, reproducible engineering workflow:</strong> Runs from static repo snapshots with an integrated ground-truth sampling and Wilson 95% CI evaluation pipeline.</li>
+    <li><strong>At-grade road matching for Indian corridors:</strong> Filters out <code>motorway</code>/<code>motorway_link</code> ways, bridges, tunnels, <code>layer &gt; 0</code>, and flyovers, and merges same-type duplicate generators within <code>30 m</code> so elevated highways do not create false-positive matches.</li>
+    <li><strong>Explicit handling of sparse OpenStreetMap tags:</strong> Labels whether speed comes from an OSM <code>maxspeed</code> tag or a road-class proxy, excludes <code>sidewalk</code> tags from scoring when 96–100% are missing, and shows a per-site data-confidence score.</li>
+    <li><strong>Reproducible validation &amp; field-ready exports:</strong> Combines static snapshots, fixed-seed blinded sampling, Wilson 95% CI evaluation, and one-click CSV/GeoJSON/printable PDF survey sheets.</li>
   </ul>
 
   <h2>6. Road Safety Impact (Target Outcome &amp; Pilot Measurement)</h2>
-  <p><strong>Target outcome:</strong> Help municipal and highway engineers turn unranked corridors into a prioritized field-verification list so zebra crossings, pedestrian signals, refuge islands, or speed-calming measures are installed at high-exposure gaps first.</p>
+  <p><strong>Target outcome:</strong> Help municipal and highway engineers turn unranked corridors into a prioritized field-verification list so zebra crossings, pedestrian signals, refuge islands, or speed-calming measures are installed at high-exposure gaps.</p>
   <p><strong>Does not prove crash reduction:</strong> Screening infrastructure gaps does <em>not</em> prove fewer crashes. A real-world pilot with a municipal corporation or PWD/NHAI division would measure impact via: (a) field confirmation rate of flagged gaps, (b) number of verified sites receiving crossing treatments, and (c) before-and-after pedestrian conflict / yielding observations and police FIR crash-record tracking over 12–24 months.</p>
 
   <h2>7. Evidence</h2>
-  <p>National road-death context: <em>TO VERIFY — awaiting confirmed official MoRTH Road Accidents in India report citation and hackathon brief figure.</em></p>
+  <p><strong>Problem scale (per the hackathon brief, 2024 data):</strong> Pedestrians account for <strong>20.6%</strong> of road deaths, two-wheeler occupants account for <strong>46.2%</strong>, and ages <strong>18 to 45</strong> account for <strong>66.1%</strong>. Official MoRTH report link: <em>TO VERIFY</em>.</p>
   <div class="placeholder">
     <strong>RESULTS TO COME:</strong> Ground-truth validation precision (with Wilson 95% CI), urban vs. rural comparison, and failure-cause counts from the frozen 68-site sample (<code>validation/sample.csv</code>, seed <code>20261223</code>) will be inserted here after 24 December labelling.
   </div>
 
   <h2>8. Feasibility &amp; Deployment</h2>
   <p><strong>Who deploys it:</strong> Municipal road-safety cells, Smart City traffic units, state PWD divisions, or NHAI corridor safety engineers.</p>
-  <p><strong>What it takes:</strong> A static web host (or local Node.js environment) and periodic Overpass API snapshot refreshes. No paid APIs, GPUs, or proprietary datasets. Crossing treatment unit cost: <em>TO VERIFY — awaiting official published PWD/NHAI schedule of rates citation.</em></p>
+  <p><strong>What it takes:</strong> A static web host (or local Node.js environment) and periodic Overpass API snapshot refreshes; code is MIT-licensed and map data is <code>&copy; OpenStreetMap contributors</code> (ODbL). No paid APIs, GPUs, or proprietary datasets. Crossing treatment unit cost: <em>TO VERIFY — awaiting official published PWD/NHAI schedule of rates citation.</em></p>
 </body>
 </html>`;
 }
@@ -209,30 +210,30 @@ function buildDeckHtml(desktopUri, mobileUri) {
   <!-- Slide 1: Starts with Novelty -->
   <section class="slide">
     <div class="slide-top">
-      <span class="kicker">01 · Novelty First</span>
+      <span class="kicker">01 · Novelty</span>
       <span class="slide-num">SAFECROSS · 1 / 9</span>
     </div>
     <div>
-      <h1>SafeCross: Honest Crossing-Gap Screening for Indian Roads</h1>
-      <p style="font-size:22px;color:#55585f;margin-bottom:22px;">Theme 2: Protecting Two-Wheeler Riders and Pedestrians · Road Safety Innovation Challenge 2027</p>
+      <h1>SafeCross: Transparent Crossing-Gap Screening for Indian Roads</h1>
+      <p style="font-size:21px;color:#55585f;margin-bottom:20px;">Theme 2: Protecting Two-Wheeler Riders and Pedestrians · Road Safety Innovation Challenge 2027</p>
       <div class="grid-2">
         <div class="box">
-          <strong>What is new</strong>
+          <strong>What is different</strong>
           <ul>
-            <li>Built for sparse Indian OpenStreetMap data: labels <code>maxspeed</code> tag vs. road-class proxy and drops missing <code>sidewalk</code> tags from scoring.</li>
-            <li>Excludes motorways, bridges, tunnels, and flyovers so generators match at-grade roads only.</li>
+            <li>Excludes <code>motorway</code>, bridges, tunnels, <code>layer &gt; 0</code>, and flyovers so generators match at-grade roads; merges duplicate generators within <code>30 m</code>.</li>
+            <li>Labels <code>maxspeed</code> tag vs. road-class proxy and drops missing <code>sidewalk</code> tags from scoring.</li>
           </ul>
         </div>
         <div class="box">
-          <strong>Zero black boxes</strong>
+          <strong>Reproducible engineering</strong>
           <ul>
-            <li>Deterministic geometry + transparent 100-point priority score. No AI model, no API key.</li>
-            <li>Built-in ground-truth validation pipeline with Wilson 95% CI and honest failure reporting.</li>
+            <li>Runs from saved snapshots; no AI model; no API key; map tiles need internet.</li>
+            <li>Includes fixed-seed validation, Wilson 95% CI evaluation, and CSV/GeoJSON/PDF exports.</li>
           </ul>
         </div>
       </div>
     </div>
-    <div class="footer"><span>Screens infrastructure gaps; does NOT predict crashes.</span><span>&copy; OpenStreetMap contributors (ODbL)</span></div>
+    <div class="footer"><span>Screens infrastructure gaps; does NOT predict crashes.</span><span>MIT License (code) · &copy; OpenStreetMap contributors (ODbL)</span></div>
   </section>
 
   <!-- Slide 2: Problem -->
@@ -252,28 +253,32 @@ function buildDeckHtml(desktopUri, mobileUri) {
           </ul>
         </div>
         <div class="box">
-          <strong>Official Context</strong>
-          <p style="margin-top:8px;"><em>TO VERIFY — awaiting confirmed official MoRTH Road Accidents in India report figures and hackathon brief citation.</em></p>
-          <p style="margin-top:12px;font-size:17px;color:#55585f;">SafeCross stays strictly within Theme 2 safety screening; navigation and traffic-flow features are excluded.</p>
+          <strong>Road-Death Burden (per the hackathon brief, 2024 data)</strong>
+          <ul>
+            <li>Pedestrians: <strong>20.6%</strong> of road deaths</li>
+            <li>Two-wheeler occupants: <strong>46.2%</strong></li>
+            <li>Ages 18 to 45: <strong>66.1%</strong></li>
+          </ul>
+          <p style="margin-top:8px;font-size:16px;color:#55585f;">Official MoRTH report link: <em>TO VERIFY</em></p>
         </div>
       </div>
     </div>
     <div class="footer"><span>Ghaziabad · Rural NH-9 · Rural NH-58 · Bhubaneswar</span><span>SafeCross</span></div>
   </section>
 
-  <!-- Slide 3: Solution (Real Desktop Screenshot) -->
-  <section class="slide">
+  <!-- Slide 3: Solution (Real Desktop Screenshot - Large) -->
+  <section class="slide" style="padding:28px 40px;">
     <div class="slide-top">
       <span class="kicker">03 · Solution (Running App)</span>
       <span class="slide-num">SAFECROSS · 3 / 9</span>
     </div>
-    <div>
-      <h2>Engineer&rsquo;s Survey Map + Ranked Work List</h2>
-      <div class="shot-frame" style="max-height:485px;overflow:hidden;">
-        <img src="${desktopUri}" alt="SafeCross 1920x1080 desktop view" style="max-height:470px;width:auto;margin:0 auto;" />
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;margin:8px 0;">
+      <h2 style="margin:0 0 10px;align-self:flex-start;font-size:26px;">Engineer&rsquo;s Survey Map + Ranked Work List (1920&times;1080)</h2>
+      <div class="shot-frame" style="width:100%;max-height:540px;display:flex;justify-content:center;align-items:center;overflow:hidden;">
+        <img src="${desktopUri}" alt="SafeCross 1920x1080 desktop view" style="width:100%;max-height:526px;object-fit:contain;" />
       </div>
     </div>
-    <div class="footer"><span>Real screenshot from running static build (1920x1080)</span><span>https://safecross-three.vercel.app</span></div>
+    <div class="footer"><span>Real screenshot from running static build · Runs from saved snapshots; map tiles need internet</span><span>https://safecross-three.vercel.app</span></div>
   </section>
 
   <!-- Slide 4: How It Works -->
@@ -307,25 +312,25 @@ function buildDeckHtml(desktopUri, mobileUri) {
     <div class="footer"><span>13/13 unit tests passing (edge cases, fixtures, sanity check, fallback, exports)</span><span>SafeCross</span></div>
   </section>
 
-  <!-- Slide 5: Current Stage (Real 360px Mobile Screenshot) -->
-  <section class="slide">
+  <!-- Slide 5: Current Stage (Real 360px Mobile Screenshot - Large) -->
+  <section class="slide" style="padding:32px 48px;">
     <div class="slide-top">
       <span class="kicker">05 · Current Stage</span>
       <span class="slide-num">SAFECROSS · 5 / 9</span>
     </div>
-    <div class="grid-2" style="align-items:center;">
-      <div class="box">
-        <strong>Working PoC Deployed</strong>
-        <ul>
+    <div style="flex:1;display:grid;grid-template-columns:1.35fr 0.85fr;gap:28px;align-items:center;">
+      <div class="box" style="padding:24px 26px;">
+        <strong style="font-size:22px;">Working PoC Deployed</strong>
+        <ul style="margin-top:12px;">
           <li>Static Next.js + TypeScript + Leaflet app live on Vercel.</li>
-          <li>4 saved OSM snapshots (2 urban, 2 rural highway) with offline-tile fallback.</li>
+          <li>Runs from saved snapshots (2 urban, 2 rural highway); no API key; map tiles need internet (vector geometry stays visible if offline).</li>
           <li>Exports: CSV, GeoJSON, and printable PDF field survey sheet.</li>
-          <li>In-memory &ldquo;Checked on ground&rdquo; box for field engineers on 360 px mobile screens.</li>
+          <li>In-memory &ldquo;Checked on ground&rdquo; box tested at <code>360 px</code> width with zero horizontal overflow.</li>
         </ul>
       </div>
-      <div style="text-align:center;">
-        <div class="shot-frame">
-          <img src="${mobileUri}" alt="SafeCross 360px mobile view" style="max-height:475px;width:auto;" />
+      <div style="display:flex;justify-content:center;align-items:center;">
+        <div class="shot-frame" style="padding:6px;">
+          <img src="${mobileUri}" alt="SafeCross 360px mobile view" style="height:535px;width:auto;" />
         </div>
       </div>
     </div>
@@ -382,7 +387,7 @@ function buildDeckHtml(desktopUri, mobileUri) {
         </div>
       </div>
     </div>
-    <div class="footer"><span>No vendor lock-in · Open-source MIT/ODbL compatible</span><span>SafeCross</span></div>
+    <div class="footer"><span>Code: MIT License · Map data: &copy; OpenStreetMap contributors (ODbL)</span><span>SafeCross</span></div>
   </section>
 
   <!-- Slide 8: Results & Limits -->
