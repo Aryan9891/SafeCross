@@ -88,16 +88,13 @@ All app views and tests run from static Overpass API snapshots saved in `data/`:
 
 ## 6. Results (with Failures)
 
-> **RESULTS TO COME:** Validation results from `validation/ai_labels.csv` and `validation/review.csv` (joined against the frozen `validation/sample.csv`, seed `20261223`) will be populated here after author review and `npm run evaluate`.
+> **RESULTS TO COME:** Validation results from `validation/manual_labels.csv` (joined with the frozen `validation/sample.csv`, seed `20261223`, only at evaluation time) will be populated here after manual checks and `npm run evaluate`.
 
-- **Validation method & sources:** Labels are **AI-assisted imagery checks reviewed by the author, not a ground survey**. Permitted open sources used for blinded labelling (`validation/blind.csv`):
-  1. **OpenStreetMap element tags** (`© OpenStreetMap contributors`, ODbL) for generator context.
-  2. **Wikimedia Commons Geosearch API** (open CC/PD imagery).
-  3. **Mapillary Graph API v4** (street-level imagery, when a free client token is provided).
-  *(No Google Maps/Street View or restricted-terms sources are scraped or automated.)*
+- **AI-assisted pass status:** The blinded AI-assisted pass (`validation/ai_labels.csv` from `validation/blind.csv`) found **no usable open imagery** (`MAPILLARY_TOKEN` was not set; Wikimedia Commons Geosearch API returned 2 hits within 100 m, neither conclusive for road crossings or generators). Therefore, **all 68 labels** (`crossing_present` and `generator_present`) were marked `unclear` and produced **no accuracy figures**.
+- **Validation plan:** Labels will come from the author's manual checks in `validation/manual_labels.csv` (`satellite`, `street-level`, or `field`), not a full ground survey.
 - **Pre-labelling engine freeze (23 Dec, before any labels were recorded):** Excluded `motorway`/`motorway_link` ways (pedestrians not permitted) and elevated/underground ways (`bridge`, `tunnel`, `layer > 0`, or `"flyover"` in name), raised minor-road `maxspeed` threshold to `>= 50 km/h`, and merged same-type duplicate generators within `30 m` (keeping named).
 - **Methodology notes:**
-  - Any site without clear, recent open street-level imagery is marked `unclear` rather than guessed.
+  - Any site without clear imagery is marked `unclear` rather than guessed.
   - The unflagged OSM sample is small and cannot support a reliable false-negative rate.
   - Official road-death and crossing-cost references: *TO VERIFY — awaiting confirmed official MoRTH and PWD/NHAI sources.*
 

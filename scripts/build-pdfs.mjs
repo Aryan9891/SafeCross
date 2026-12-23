@@ -114,7 +114,7 @@ function buildIdeaHtml() {
   <h2>7. Evidence</h2>
   <p><strong>Problem scale (per the hackathon brief, 2024 data):</strong> Pedestrians account for <strong>20.6%</strong> of road deaths, two-wheeler occupants account for <strong>46.2%</strong>, and ages <strong>18 to 45</strong> account for <strong>66.1%</strong>. Official MoRTH report link: <em>TO VERIFY</em>.</p>
   <div class="placeholder">
-    <strong>RESULTS TO COME:</strong> Ground-truth validation precision (with Wilson 95% CI), urban vs. rural comparison, and failure-cause counts from the frozen 68-site sample (<code>validation/sample.csv</code>, seed <code>20261223</code>) will be inserted here after 24 December labelling.
+    <strong>RESULTS TO COME:</strong> The AI-assisted pass found no usable open imagery (Mapillary token not set; Wikimedia Commons returned 2 hits, neither conclusive), so all 68 AI labels were <code>unclear</code> and produced no accuracy figures. Results from the author&rsquo;s manual imagery/field checks (<code>validation/manual_labels.csv</code>, joined with frozen <code>validation/sample.csv</code>, seed <code>20261223</code>; not a full ground survey) will be inserted here after labelling.
   </div>
 
   <h2>8. Feasibility &amp; Deployment</h2>
@@ -399,7 +399,7 @@ function buildDeckHtml(desktopUri, mobileUri) {
     <div>
       <h2>Validation &amp; Known Failure Modes</h2>
       <div class="placeholder" style="margin-bottom:18px;">
-        <strong>RESULTS TO COME:</strong> Real precision (with Wilson 95% CI), urban vs. rural split, <code>unclear</code> counts, and failure causes from the frozen 68-site sample (<code>validation/sample.csv</code>, seed <code>20261223</code>) will be added after 24 December labelling.
+        <strong>RESULTS TO COME:</strong> The AI-assisted pass found no usable open imagery (Mapillary token not set; Wikimedia returned 2 hits, neither conclusive), so all 68 AI labels were <code>unclear</code> and produced no accuracy figures. Results from the author&rsquo;s manual checks (<code>validation/manual_labels.csv</code>, seed <code>20261223</code>; not a full ground survey) will be added after labelling.
       </div>
       <div class="box">
         <strong>Known Limitations</strong>

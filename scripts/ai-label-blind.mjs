@@ -160,36 +160,31 @@ async function main() {
     );
 
     for (const { r, mapillary, commons } of results) {
-      const tags = osmTagsMap.get(r.site_id) || {};
-      const hasName = Boolean(tags.name && !r.name.startsWith('Unnamed'));
       if (mapillary) mapillaryHits++;
       if (commons) commonsHits++;
 
-      const generatorPresent = hasName ? 'Y' : 'unclear';
-      let crossingPresent = 'unclear';
-      let confidence = 'low';
-      let evidenceSource = 'OSM element tags';
-      let evidenceLink = r.osm_url;
+      // Never infer generator_present or crossing_present from the OSM record that created the sample.
+      const generatorPresent = 'unclear';
+      const crossingPresent = 'unclear';
+      const confidence = 'low';
+      let evidenceSource = '';
+      let evidenceLink = r.map_url;
       let evidenceReason = '';
 
       if (mapillary) {
-        evidenceSource = `Mapillary API (${mapillary.capturedAt}) + OSM tags`;
+        evidenceSource = `Mapillary API (${mapillary.capturedAt})`;
         evidenceLink = mapillary.url;
-        evidenceReason = hasName
-          ? `Named ${r.generator_type} in OSM; Mapillary image (${mapillary.capturedAt}) available for crossing check (marked unclear pending visual confirmation).`
-          : `Unnamed ${r.generator_type} in OSM; Mapillary image (${mapillary.capturedAt}) available for crossing check.`;
+        evidenceReason = `Mapillary image (${mapillary.capturedAt}) found; not yet visually verified -> crossing_present=unclear, generator_present=unclear.`;
       } else if (commons) {
-        evidenceSource = `Wikimedia Commons (${commons.dist}m) + OSM tags`;
+        evidenceSource = `Wikimedia Commons (${commons.dist}m)`;
         evidenceLink = commons.url;
-        evidenceReason = `No Mapillary token; Commons photo ${commons.dist}m away does not confirm road crossing markings (marked unclear).`;
+        evidenceReason = `Wikimedia Commons photo ${commons.dist}m away is inconclusive for road crossing or generator -> both marked unclear.`;
       } else {
         evidenceSource = mapillaryToken
-          ? 'Mapillary API (no image <=85m) + OSM tags'
-          : 'OSM element tags (no MAPILLARY_TOKEN)';
+          ? 'Mapillary API (no image <=85m)'
+          : 'No open imagery (MAPILLARY_TOKEN not set)';
         evidenceLink = r.map_url;
-        evidenceReason = hasName
-          ? `Named ${r.generator_type} in OSM; no open street-level imagery available to verify crossing on ground -> crossing_present=unclear.`
-          : `Unnamed ${r.generator_type} in OSM and no open street-level imagery -> both marked unclear.`;
+        evidenceReason = 'No usable open imagery available -> crossing_present=unclear, generator_present=unclear.';
       }
 
       outRows.push([

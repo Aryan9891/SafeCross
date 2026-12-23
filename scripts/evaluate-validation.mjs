@@ -72,11 +72,14 @@ function summarizeGroup(rows) {
     (r) => r.crossing_present !== '' || r.generator_present !== ''
   );
   const flaggedUnclear = flaggedLabelled.filter(
-    (r) => r.crossing_present.toLowerCase() === 'unclear'
+    (r) =>
+      r.crossing_present.toLowerCase() === 'unclear' ||
+      r.generator_present.toLowerCase() === 'unclear'
   );
   const flaggedDecisive = flaggedLabelled.filter((r) => {
     const cp = r.crossing_present.toLowerCase();
-    return cp === 'y' || cp === 'n';
+    const gp = r.generator_present.toLowerCase();
+    return (cp === 'y' || cp === 'n') && (gp === 'y' || gp === 'n' || gp === '');
   });
 
   const truePositives = flaggedDecisive.filter(
@@ -149,7 +152,8 @@ async function main() {
   const sampleRows = await readCsv(samplePath);
   const sampleBySite = new Map(sampleRows.map((r) => [r.site_id, r]));
 
-  const labelsPath = path.resolve(process.cwd(), labelsArg || 'validation/sample.csv');
+  const labelsRel = labelsArg || 'validation/manual_labels.csv';
+  const labelsPath = path.resolve(process.cwd(), labelsRel);
   const labelRows = await readCsv(labelsPath);
 
   const aiJoined = labelRows
@@ -159,6 +163,7 @@ async function main() {
         ...meta,
         crossing_present: l.crossing_present ?? '',
         generator_present: l.generator_present ?? '',
+        method: l.method ?? '',
         labeled_by: l.labeled_by || 'manual',
       };
     })
@@ -168,11 +173,21 @@ async function main() {
     (r) => r.crossing_present !== '' || r.generator_present !== ''
   );
   if (!anyLabelled) {
-    console.log(`No labels found yet in ${labelsArg || 'validation/sample.csv'}.`);
+    console.log(`No labels found yet in ${labelsRel} (0/${aiJoined.length} rows labelled).`);
     return;
   }
 
-  printReport(`AI-assisted / Labels file (${labelsArg || 'validation/sample.csv'})`, aiJoined);
+  printReport(`Labels file (${labelsRel}, joined with validation/sample.csv at eval time)`, aiJoined);
+
+  const methods = [...new Set(aiJoined.map((r) => r.method).filter(Boolean))];
+  if (methods.length > 0) {
+    console.log(`\n--- Breakdown by Method (${labelsRel}) ---`);
+    const byMethod = {};
+    for (const m of methods) {
+      byMethod[m] = summarizeGroup(aiJoined.filter((r) => r.method === m));
+    }
+    console.table(byMethod);
+  }
 
   if (reviewArg) {
     const reviewPath = path.resolve(process.cwd(), reviewArg);
