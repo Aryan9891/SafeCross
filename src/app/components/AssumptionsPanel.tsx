@@ -56,16 +56,25 @@ export function AssumptionsPanel() {
           </div>
 
           <div>
-            <strong>Speed Proxy Rules</strong>
+            <strong>Exact Crossing &amp; Speed Proxy Rules</strong>
             <p style={{ margin: '6px 0 0', color: 'var(--ink-muted)' }}>
-              When OSM lacks <span className="mono">maxspeed</span>, road class is used as a
-              labelled proxy (km/h):{' '}
+              1) Generator within <span className="mono">50 m</span> of a{' '}
+              <span className="mono">trunk/primary/secondary</span> way (or{' '}
+              <span className="mono">maxspeed &ge; 40</span>). 2) Check for a mapped crossing,
+              signal, footbridge, or underpass within <span className="mono">30 m</span> of that
+              road way and <span className="mono">&le; 100 m</span> along it. 3) <strong>Fallback:</strong>{' '}
+              if none is found along that way (e.g. split carriageway or junction), check direct
+              straight-line distance <span className="mono">&le; 100 m</span> from the generator to
+              any crossing in the snapshot.
+            </p>
+            <p style={{ margin: '6px 0 0', color: 'var(--ink-muted)' }}>
+              Missing <span className="mono">maxspeed</span> proxy (km/h):{' '}
               <span className="mono">
                 {Object.entries(ROAD_CLASS_PROXY_SPEED_KMH)
                   .map(([k, v]) => `${k}=${v}`)
                   .join(', ')}
               </span>
-              . Every site explicitly shows whether speed came from an OSM tag or a class proxy.
+              .
             </p>
           </div>
 
