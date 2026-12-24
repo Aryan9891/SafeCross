@@ -113,7 +113,7 @@ function buildIdeaHtml() {
 
   <h2>7. Evidence</h2>
   <p><strong>Problem scale (per the hackathon brief, 2024 data):</strong> Pedestrians account for <strong>20.6%</strong> of road deaths, two-wheeler occupants account for <strong>46.2%</strong>, and ages <strong>18 to 45</strong> account for <strong>66.1%</strong>. Official MoRTH report link: <em>TO VERIFY</em>.</p>
-  <p><strong>Engine logic test (NOT real-world accuracy):</strong> Removing the nearest crossing from each covered site in a temporary snapshot copy recovered <strong>80.0% (8/10)</strong> overall (Wilson 95% CI <code>49.0%–94.3%</code>; Ghaziabad <code>3/5</code> where 2 temples had a second crossing &le;100 m, Rural NH-9 <code>1/1</code>, Rural NH-58 <code>1/1</code>, Bhubaneswar <code>3/3</code>). <strong>Real-world accuracy was not measured.</strong></p>
+  <p><strong>Engine logic test:</strong> 8 of 10 covered sites became flagged after removing their nearest crossing (<strong>80.0%</strong>, Wilson 95% CI <code>49.0%–94.3%</code>; Ghaziabad <code>3/5</code>, Rural NH-9 <code>1/1</code>, Rural NH-58 <code>1/1</code>, Bhubaneswar <code>3/3</code>); the other 2 still had a second mapped crossing within 100 m, which is expected behaviour. Logic test on the engine&rsquo;s own data; real-world accuracy was not measured.</p>
   <div class="placeholder">
     <strong>RESULTS TO COME:</strong> The AI-assisted pass found no usable open imagery (Mapillary token not set; Wikimedia Commons returned no conclusive hits), so all 68 AI labels were <code>unclear</code> and produced no accuracy figures. Results from the author&rsquo;s manual imagery/field checks (<code>validation/manual_labels.csv</code>, joined with frozen <code>validation/sample.csv</code>, seed <code>20261223</code>; not a full ground survey) will be inserted here after labelling.
   </div>
@@ -400,8 +400,8 @@ function buildDeckHtml(desktopUri, mobileUri) {
     <div>
       <h2>Validation &amp; Known Failure Modes</h2>
       <div class="box" style="margin-bottom:14px;">
-        <strong>Automated Recovery Logic Test (NOT Real-World Accuracy)</strong>
-        <p style="margin:6px 0 0;font-size:18px;">Removing each covered site&rsquo;s nearest crossing in a temporary copy flagged <strong>80.0% (8/10)</strong> overall (Wilson 95% CI <code>49.0%–94.3%</code>): Ghaziabad <code>3/5</code> (2 had a 2nd crossing &le;100 m), Rural NH-9 <code>1/1</code>, Rural NH-58 <code>1/1</code>, Bhubaneswar <code>3/3</code>. <strong>Real-world accuracy was not measured.</strong></p>
+        <strong>Automated Recovery Logic Test</strong>
+        <p style="margin:6px 0 0;font-size:18px;">8 of 10 covered sites became flagged after removing their nearest crossing (<strong>80.0%</strong>, Wilson 95% CI <code>49.0%–94.3%</code>; Ghaziabad <code>3/5</code>, Rural NH-9 <code>1/1</code>, Rural NH-58 <code>1/1</code>, Bhubaneswar <code>3/3</code>); the other 2 still had a second mapped crossing within 100 m, which is expected behaviour. Logic test on the engine&rsquo;s own data; real-world accuracy was not measured.</p>
       </div>
       <div class="placeholder" style="margin-bottom:14px;">
         <strong>RESULTS TO COME:</strong> The AI-assisted pass found no usable open imagery, so all 68 AI labels were <code>unclear</code>. Manual checks (<code>validation/manual_labels.csv</code>, seed <code>20261223</code>; not a ground survey) will be added after labelling.

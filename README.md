@@ -91,14 +91,13 @@ All app views and tests run from static Overpass API snapshots saved in `data/`:
 
 > **Real-world accuracy was not measured yet.** (`RESULTS TO COME` from manual checks in `validation/manual_labels.csv`, joined with frozen `validation/sample.csv`, seed `20261223`, only at evaluation time.)
 
-- **Automated crossing-removal recovery test (`npm run recovery`) — LOGIC TEST ONLY, NOT real-world accuracy:**
-  For each covered (unflagged) site, removing its single nearest crossing from a temporary copy of the snapshot tests whether the engine flags the site:
-  - **Ghaziabad:** `60.0% (3/5)`, Wilson 95% CI `23.1%–88.2%` *(2 sites—`meenamal temple` and `thakurdwara temple`—still had a second mapped crossing within 100 m)*
+- **Automated crossing-removal recovery test (`npm run recovery`):**
+  8 of 10 covered sites became flagged after removing their nearest crossing; the other 2 still had a second mapped crossing within 100 m, which is expected behaviour. Logic test on the engine's own data; real-world accuracy was not measured.
+  - **Ghaziabad:** `60.0% (3/5)`, Wilson 95% CI `23.1%–88.2%` (`meenamal temple`, `thakurdwara temple` had a 2nd mapped crossing ≤100 m)
   - **Rural NH-9:** `100.0% (1/1)`, Wilson 95% CI `20.7%–100.0%`
   - **Rural NH-58:** `100.0% (1/1)`, Wilson 95% CI `20.7%–100.0%`
   - **Bhubaneswar:** `100.0% (3/3)`, Wilson 95% CI `43.8%–100.0%`
   - **Overall:** `80.0% (8/10)`, Wilson 95% CI `49.0%–94.3%`
-  *(This is a logic test of the engine on its own data, NOT real-world accuracy.)*
 - **AI-assisted pass status:** The blinded AI-assisted pass (`validation/ai_labels.csv` from `validation/blind.csv`) found **no usable open imagery** (`MAPILLARY_TOKEN` was not set; Wikimedia Commons returned no conclusive hits), so **all 68 AI labels** were marked `unclear` and produced **no accuracy figures**.
 - **Validation plan:** Labels will come from the author's manual checks in `validation/manual_labels.csv` (`satellite`, `street-level`, or `field`), not a full ground survey.
 - **Pre-labelling engine freeze (23 Dec, before any labels were recorded):** Excluded `motorway`/`motorway_link` ways (pedestrians not permitted) and elevated/underground ways (`bridge`, `tunnel`, `layer > 0`, or `"flyover"` in name), raised minor-road `maxspeed` threshold to `>= 50 km/h`, and merged same-type duplicate generators within `30 m` (keeping named).
