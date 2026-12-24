@@ -115,7 +115,7 @@ function buildIdeaHtml() {
   <p><strong>Problem scale (per the hackathon brief, 2024 data):</strong> Pedestrians account for <strong>20.6%</strong> of road deaths, two-wheeler occupants account for <strong>46.2%</strong>, and ages <strong>18 to 45</strong> account for <strong>66.1%</strong>. Official MoRTH report link: <em>TO VERIFY</em>.</p>
   <p><strong>Engine logic test:</strong> 8 of 10 covered sites became flagged after removing their nearest crossing (<strong>80.0%</strong>, Wilson 95% CI <code>49.0%–94.3%</code>; Ghaziabad <code>3/5</code>, Rural NH-9 <code>1/1</code>, Rural NH-58 <code>1/1</code>, Bhubaneswar <code>3/3</code>); the other 2 still had a second mapped crossing within 100 m, which is expected behaviour. Logic test on the engine&rsquo;s own data; real-world accuracy was not measured.</p>
   <div class="placeholder">
-    <strong>RESULTS TO COME:</strong> The AI-assisted pass found no usable open imagery (Mapillary token not set; Wikimedia Commons returned no conclusive hits), so all 68 AI labels were <code>unclear</code> and produced no accuracy figures. Results from the author&rsquo;s manual imagery/field checks (<code>validation/manual_labels.csv</code>, joined with frozen <code>validation/sample.csv</code>, seed <code>20261223</code>; not a full ground survey) will be inserted here after labelling.
+    <strong>RESULTS TO COME:</strong> 68 blinded sites were labelled by an AI browser agent on Google satellite view (<code>validation/agent_labels.csv</code>); a 15-site random human review (<code>validation/review.csv</code>, seed <code>20261225</code>) is pending before publishing precision figures.
   </div>
 
   <h2>8. Feasibility &amp; Deployment</h2>
@@ -404,7 +404,7 @@ function buildDeckHtml(desktopUri, mobileUri) {
         <p style="margin:6px 0 0;font-size:18px;">8 of 10 covered sites became flagged after removing their nearest crossing (<strong>80.0%</strong>, Wilson 95% CI <code>49.0%–94.3%</code>; Ghaziabad <code>3/5</code>, Rural NH-9 <code>1/1</code>, Rural NH-58 <code>1/1</code>, Bhubaneswar <code>3/3</code>); the other 2 still had a second mapped crossing within 100 m, which is expected behaviour. Logic test on the engine&rsquo;s own data; real-world accuracy was not measured.</p>
       </div>
       <div class="placeholder" style="margin-bottom:14px;">
-        <strong>RESULTS TO COME:</strong> The AI-assisted pass found no usable open imagery, so all 68 AI labels were <code>unclear</code>. Manual checks (<code>validation/manual_labels.csv</code>, seed <code>20261223</code>; not a ground survey) will be added after labelling.
+        <strong>RESULTS TO COME:</strong> 68 blinded sites were labelled by an AI browser agent on Google satellite view (<code>validation/agent_labels.csv</code>); a 15-site random human review (<code>validation/review.csv</code>, seed <code>20261225</code>) is pending before publishing precision figures.
       </div>
       <div class="box">
         <strong>Known Limitations</strong>

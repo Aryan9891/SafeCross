@@ -1,8 +1,9 @@
-// Evaluate validation labels (supports sample.csv, ai_labels.csv, and optional review.csv).
-// Always labels which source each number comes from.
+// Evaluate validation labels: reports AI browser agent results (validation/agent_labels.csv),
+// human reviewer results on the 15-site random sample (validation/review.csv), and agreement rate.
+// Joins with validation/sample.csv ONLY at evaluation time.
 // Usage:
-//   node scripts/evaluate-validation.mjs
-//   node scripts/evaluate-validation.mjs --labels=validation/ai_labels.csv --review=validation/review.csv
+//   npm run evaluate
+//   node scripts/evaluate-validation.mjs --labels=validation/agent_labels.csv --review=validation/review.csv
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -37,7 +38,7 @@ function parseCsvLine(line) {
 }
 
 async function readCsv(filePath) {
-  const raw = await fs.readFile(filePath, 'utf8');
+  const raw = (await fs.readFile(filePath, 'utf8')).replace(/^\uFEFF/, '');
   const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
   if (lines.length < 2) return [];
   const headers = parseCsvLine(lines[0]);
@@ -152,85 +153,79 @@ async function main() {
   const sampleRows = await readCsv(samplePath);
   const sampleBySite = new Map(sampleRows.map((r) => [r.site_id, r]));
 
-  const labelsRel = labelsArg || 'validation/manual_labels.csv';
+  const labelsRel = labelsArg || 'validation/agent_labels.csv';
   const labelsPath = path.resolve(process.cwd(), labelsRel);
   const labelRows = await readCsv(labelsPath);
 
-  const aiJoined = labelRows
+  const agentJoined = labelRows
     .map((l) => {
       const meta = sampleBySite.get(l.site_id) || l;
       return {
         ...meta,
         crossing_present: l.crossing_present ?? '',
         generator_present: l.generator_present ?? '',
-        method: l.method ?? '',
-        labeled_by: l.labeled_by || 'manual',
+        labeled_by: l.labeled_by || 'unknown',
       };
     })
     .filter((r) => r.area_id);
 
-  const anyLabelled = aiJoined.some(
+  const anyLabelled = agentJoined.some(
     (r) => r.crossing_present !== '' || r.generator_present !== ''
   );
   if (!anyLabelled) {
-    console.log(`No labels found yet in ${labelsRel} (0/${aiJoined.length} rows labelled).`);
+    console.log(`No labels found yet in ${labelsRel} (0/${agentJoined.length} rows labelled).`);
     return;
   }
 
-  printReport(`Labels file (${labelsRel}, joined with validation/sample.csv at eval time)`, aiJoined);
+  const labeledBy = agentJoined.find((r) => r.labeled_by)?.labeled_by || labelsRel;
+  printReport(`${labelsRel} [labeled_by: ${labeledBy}]`, agentJoined);
 
-  const methods = [...new Set(aiJoined.map((r) => r.method).filter(Boolean))];
-  if (methods.length > 0) {
-    console.log(`\n--- Breakdown by Method (${labelsRel}) ---`);
-    const byMethod = {};
-    for (const m of methods) {
-      byMethod[m] = summarizeGroup(aiJoined.filter((r) => r.method === m));
-    }
-    console.table(byMethod);
-  }
-
-  if (reviewArg) {
-    const reviewPath = path.resolve(process.cwd(), reviewArg);
+  const reviewRel = reviewArg || 'validation/review.csv';
+  const reviewPath = path.resolve(process.cwd(), reviewRel);
+  try {
     const reviewRows = await readCsv(reviewPath);
-    const reviewBySite = new Map(reviewRows.map((r) => [r.site_id, r]));
-
     const reviewedRows = reviewRows.filter((r) => r.reviewer_decision !== '');
-    const changedRows = reviewedRows.filter(
-      (r) => r.reviewer_decision.toLowerCase() === 'disagree'
-    );
-    const random15 = reviewedRows.filter((r) =>
-      r.review_reason.includes('random_15')
-    );
-    const random15Agree = random15.filter(
+    const agreeRows = reviewedRows.filter(
       (r) => r.reviewer_decision.toLowerCase() === 'agree'
     );
+    const disagreeRows = reviewedRows.filter(
+      (r) => r.reviewer_decision.toLowerCase() === 'disagree'
+    );
 
-    console.log(`\n--- Human Review Summary (${reviewArg}) ---`);
+    console.log(`\n============================================================`);
+    console.log(`SOURCE: ${reviewRel} (15-site human review)`);
+    console.log(`============================================================`);
     console.log(`Reviewed rows: ${reviewedRows.length}/${reviewRows.length}`);
-    console.log(`Labels changed (disagree): ${changedRows.length}`);
+    console.log(`Labels changed (disagree): ${disagreeRows.length}`);
     console.log(
-      `Agreement rate on random-15 check: ${
-        random15.length > 0
-          ? `${((random15Agree.length / random15.length) * 100).toFixed(1)}% (${random15Agree.length}/${random15.length})`
-          : 'Pending (0/15 reviewed)'
+      `Agreement rate on 15-site review: ${
+        reviewedRows.length > 0
+          ? `${((agreeRows.length / reviewedRows.length) * 100).toFixed(1)}% (${agreeRows.length}/${reviewedRows.length})`
+          : `Pending (0/${reviewRows.length} reviewed)`
       }`
     );
 
     if (reviewedRows.length > 0) {
-      const merged = aiJoined.map((r) => {
-        const rev = reviewBySite.get(r.site_id);
-        if (!rev || rev.reviewer_decision === '') return r;
-        if (rev.reviewer_decision.toLowerCase() === 'disagree') {
+      const user15Joined = reviewedRows
+        .map((rev) => {
+          const meta = sampleBySite.get(rev.site_id) || rev;
+          const agreed = rev.reviewer_decision.toLowerCase() === 'agree';
           return {
-            ...r,
-            crossing_present: rev.reviewer_crossing_present || r.crossing_present,
-            generator_present: rev.reviewer_generator_present || r.generator_present,
+            ...meta,
+            crossing_present: agreed
+              ? rev.agent_crossing_present
+              : rev.reviewer_crossing_present || rev.agent_crossing_present,
+            generator_present: agreed
+              ? rev.agent_generator_present
+              : rev.reviewer_generator_present || rev.agent_generator_present,
           };
-        }
-        return r;
-      });
-      printReport(`After human review (${reviewArg})`, merged);
+        })
+        .filter((r) => r.area_id);
+
+      printReport(`${reviewRel} [Human reviewer results on reviewed subset, n=${user15Joined.length}]`, user15Joined);
     }
+  } catch {
+    // review.csv optional
   }
 
   console.log(
