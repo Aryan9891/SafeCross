@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SafeCross — Blinded Manual Labelling Sheet</title>
+<style>
+  :root {
+    --bg: #f6f5f0;
+    --panel: #fbfaf6;
+    --grid: #e5e2d8;
+    --ink: #141517;
+    --muted: #55585f;
+    --border: #141517;
+    --signal: #c8371b;
+    --signal-tint: #faebe7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink);
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(to right, var(--grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  .bar {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    position: sticky;
+    top: 8px;
+    z-index: 10;
+  }
+  h1 { margin: 0; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .sub { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, .btn-link {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+  }
+  button:hover, .btn-link:hover { background: #eceae2; }
+  .btn-primary { background: var(--ink); color: var(--panel); }
+  .btn-primary:hover { background: #2c2f36; }
+  .card {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    padding: 12px 16px;
+    margin-top: 10px;
+  }
+  .card.done { border-left: 5px solid var(--ink); }
+  .card-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.82rem; }
+  .links { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .label-row {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    align-items: start;
+  }
+  .group-title {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 4px;
+    font-weight: 700;
+  }
+  .seg { display: flex; gap: 4px; flex-wrap: wrap; }
+  .seg button[aria-pressed="true"] {
+    background: var(--signal);
+    color: #fff;
+    border-color: var(--signal);
+  }
+  .seg button.method-btn[aria-pressed="true"] {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+  input[type="text"] {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    font-size: 0.84rem;
+    background: #fff;
+  }
+  .status-line {
+    margin-top: 8px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <div>
+      <h1>SafeCross — Blinded Manual Labelling</h1>
+      <div class="sub">
+        Blinded view (no flags, scores, or distances). Click links to inspect, then click Y / N / unclear.
+      </div>
+      <div class="status-line" id="statusLine">Load <code>validation/manual_labels.csv</code> to begin.</div>
+    </div>
+    <div class="controls">
+      <button type="button" id="openBtn" class="btn-primary">Open manual_labels.csv</button>
+      <input type="file" id="fileInput" accept=".csv" style="display:none" />
+      <select id="filterSel" style="padding:6px 8px;border:1px solid var(--border);font-size:0.82rem;">
+        <option value="all">Show all</option>
+        <option value="unlabelled">Unlabelled only</option>
+      </select>
+      <button type="button" id="saveBtn" disabled>Save / Download CSV</button>
+    </div>
+  </header>
+
+  <main id="list"></main>
+</div>
+
+<script>
+const STORAGE_KEY = 'safecross_manual_labels_v1';
+let headers = [];
+let rows = [];
+let fileHandle = null;
+
+function parseCsvLine(line) {
+  const out = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') inQuotes = false;
+      else cur += ch;
+    } else {
+      if (ch === '"') inQuotes = true;
+      else if (ch === ',') { out.push(cur); cur = ''; }
+      else cur += ch;
+    }
+  }
+  out.push(cur);
+  return out;
+}
+
+function csvCell(val) {
+  const s = val == null ? '' : String(val);
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function toCsv() {
+  return [
+    headers.map(csvCell).join(','),
+    ...rows.map((r) => headers.map((h) => csvCell(r[h] ?? '')).join(',')),
+  ].join('\n') + '\n';
+}
+
+function parseCsvText(text) {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  if (lines.length < 2) return;
+  headers = parseCsvLine(lines[0]);
+  rows = lines.slice(1).map((l) => {
+    const vals = parseCsvLine(l);
+    const obj = {};
+    headers.forEach((h, i) => (obj[h] = (vals[i] ?? '').trim()));
+    return obj;
+  });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ headers, rows }));
+  document.getElementById('saveBtn').disabled = false;
+  render();
+}
+
+async function persistToDisk() {
+  const csv = toCsv();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ headers, rows }));
+  if (fileHandle && fileHandle.createWritable) {
+    try {
+      const writable = await fileHandle.createWritable();
+      await writable.write(csv);
+      await writable.close();
+      updateStatus('Saved directly to disk');
+      return;
+    } catch (e) {
+      console.warn('Direct file write failed, use Download CSV:', e);
+    }
+  }
+}
+
+function downloadCsv() {
+  const blob = new Blob([toCsv()], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'manual_labels.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function updateStatus(extra = '') {
+  const labelled = rows.filter((r) => r.crossing_present && r.generator_present).length;
+  const msg = `Labelled: ${labelled} / ${rows.length}` + (extra ? ` · ${extra}` : '');
+  document.getElementById('statusLine').textContent = msg;
+}
+
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function render() {
+  const filter = document.getElementById('filterSel').value;
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+
+  const visible = rows.filter((r) =>
+    filter === 'unlabelled' ? !(r.crossing_present && r.generator_present) : true
+  );
+
+  visible.forEach((r) => {
+    const isDone = Boolean(r.crossing_present && r.generator_present);
+    const card = document.createElement('article');
+    card.className = 'card' + (isDone ? ' done' : '');
+
+    card.innerHTML = `
+      <div class="card-top">
+        <div>
+          <strong class="mono">#${esc(r.random_order)}</strong>
+          <strong style="margin-left:6px;font-size:1rem;">${esc(r.name)}</strong>
+          <span style="margin-left:8px;color:var(--muted);font-size:0.86rem;">(${esc(r.generator_type)})</span>
+        </div>
+        <div class="mono" style="color:var(--muted);">${esc(r.road_name)} · ${esc(r.lat)}, ${esc(r.lon)}</div>
+      </div>
+
+      <div class="links">
+        <a class="btn-link" href="${esc(r.google_maps_sat_url)}" target="_blank" rel="noopener noreferrer">Google Maps Satellite (z20)</a>
+        <a class="btn-link" href="${esc(r.osm_url)}" target="_blank" rel="noopener noreferrer">OSM Element</a>
+        <a class="btn-link" href="${esc(r.map_url)}" target="_blank" rel="noopener noreferrer">OSM Map</a>
+        ${
+          r.street_level_30m
+            ? `<a class="btn-link" href="${esc(r.street_level_30m)}" target="_blank" rel="noopener noreferrer">Street-level &le;30m</a>`
+            : `<span style="font-size:0.8rem;color:var(--muted);align-self:center;">No street-level &le;30m</span>`
+        }
+      </div>
+
+      <div class="label-row">
+        <div>
+          <div class="group-title">Crossing present?</div>
+          <div class="seg" data-field="crossing_present">
+            ${['Y', 'N', 'unclear']
+              .map(
+                (v) =>
+                  `<button type="button" data-val="${v}" aria-pressed="${r.crossing_present === v}">${v}</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+        <div>
+          <div class="group-title">Generator present?</div>
+          <div class="seg" data-field="generator_present">
+            ${['Y', 'N', 'unclear']
+              .map(
+                (v) =>
+                  `<button type="button" data-val="${v}" aria-pressed="${r.generator_present === v}">${v}</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+        <div>
+          <div class="group-title">Method</div>
+          <div class="seg" data-field="method">
+            ${['satellite', 'street-level', 'field']
+              .map(
+                (v) =>
+                  `<button type="button" class="method-btn" data-val="${v}" aria-pressed="${r.method === v}">${v}</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+        <div>
+          <div class="group-title">Notes</div>
+          <input type="text" value="${esc(r.notes)}" placeholder="Optional notes..." />
+        </div>
+      </div>
+    `;
+
+    card.querySelectorAll('.seg button').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const field = btn.parentElement.getAttribute('data-field');
+        const val = btn.getAttribute('data-val');
+        r[field] = r[field] === val ? '' : val;
+        if (!r.method && (field === 'crossing_present' || field === 'generator_present')) {
+          r.method = 'satellite';
+        }
+        render();
+        await persistToDisk();
+      });
+    });
+
+    const noteInput = card.querySelector('input[type="text"]');
+    noteInput.addEventListener('change', async () => {
+      r.notes = noteInput.value;
+      await persistToDisk();
+    });
+
+    list.appendChild(card);
+  });
+
+  updateStatus(fileHandle ? 'Direct disk save active' : 'Use Save / Download CSV');
+}
+
+document.getElementById('openBtn').addEventListener('click', async () => {
+  if (window.showOpenFilePicker) {
+    try {
+      const [handle] = await window.showOpenFilePicker({
+        types: [{ description: 'CSV', accept: { 'text/csv': ['.csv'] } }],
+      });
+      fileHandle = handle;
+      const file = await handle.getFile();
+      parseCsvText(await file.text());
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+    }
+  }
+  document.getElementById('fileInput').click();
+});
+
+document.getElementById('fileInput').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  fileHandle = null;
+  parseCsvText(await file.text());
+});
+
+document.getElementById('saveBtn').addEventListener('click', async () => {
+  if (fileHandle) {
+    await persistToDisk();
+  } else {
+    downloadCsv();
+  }
+});
+
+document.getElementById('filterSel').addEventListener('change', render);
+
+// Try auto-loading ./manual_labels.csv if served over HTTP, else restore from localStorage
+(async () => {
+  try {
+    const res = await fetch('./manual_labels.csv');
+    if (res.ok) {
+      parseCsvText(await res.text());
+      return;
+    }
+  } catch {}
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      if (parsed.headers?.length && parsed.rows?.length) {
+        headers = parsed.headers;
+        rows = parsed.rows;
+        document.getElementById('saveBtn').disabled = false;
+        render();
+      }
+    } catch {}
+  }
+})();
+</script>
+</body>
+</html>

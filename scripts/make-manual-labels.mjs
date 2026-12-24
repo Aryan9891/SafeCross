@@ -1,6 +1,9 @@
 // Create validation/manual_labels.csv from validation/blind.csv (no flag, score, or distance columns).
-// If MAPILLARY_TOKEN is set in the shell, queries Mapillary API for nearest images within 30 m
-// and adds their links in `mapillary_nearest_30m` for the user to view (without labelling).
+// Adds ready-to-click viewing links:
+//   - google_maps_sat_url (zoom 20 satellite)
+//   - osm_url & map_url
+//   - street_level_30m (nearest Mapillary if MAPILLARY_TOKEN is set, or KartaView <=30m via official API)
+// Leaves all label columns completely empty.
 // Usage: node scripts/make-manual-labels.mjs
 
 import fs from 'node:fs/promises';
@@ -45,19 +48,42 @@ function csvCell(val) {
 
 async function queryMapillary30m(lat, lon, token) {
   if (!token) return '';
-  const dLat = 0.00027; // ~30 m
-  const dLon = 0.00031; // ~30 m at ~20-28 deg N
+  const dLat = 0.00027;
+  const dLon = 0.00031;
   const bbox = `${lon - dLon},${lat - dLat},${lon + dLon},${lat + dLat}`;
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3500);
-    const url = `https://graph.mapillary.com/images?access_token=${encodeURIComponent(token)}&fields=id,captured_at&bbox=${bbox}&limit=3`;
+    const url = `https://graph.mapillary.com/images?access_token=${encodeURIComponent(token)}&fields=id&bbox=${bbox}&limit=1`;
     const res = await fetch(url, { signal: controller.signal });
     clearTimeout(timer);
     if (!res.ok) return '';
     const data = await res.json();
-    const imgs = data?.data || [];
-    return imgs.map((img) => `https://www.mapillary.com/app/?pKey=${img.id}`).join(' | ');
+    const img = data?.data?.[0];
+    return img ? `https://www.mapillary.com/app/?pKey=${img.id}` : '';
+  } catch {
+    return '';
+  }
+}
+
+async function queryKartaView30m(lat, lon) {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const url = `https://api.kartaview.org/2.0/photo/?lat=${lat}&lng=${lon}&radius=30`;
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'User-Agent': 'SafeCross/1.0 (https://github.com/Aryan9891/SafeCross)' },
+    });
+    clearTimeout(timer);
+    if (!res.ok) return '';
+    const data = await res.json();
+    const p = data?.result?.data?.[0];
+    if (!p) return '';
+    if (p.sequenceId && p.sequenceIndex !== undefined) {
+      return `https://kartaview.org/details/${p.sequenceId}/${p.sequenceIndex}`;
+    }
+    return p.id ? `https://kartaview.org/map/@${lat},${lon},18z` : '';
   } catch {
     return '';
   }
@@ -79,7 +105,7 @@ async function main() {
 
   const token = process.env.MAPILLARY_TOKEN || '';
   console.log(
-    `Creating validation/manual_labels.csv (${rows.length} rows; MAPILLARY_TOKEN: ${token ? 'SET — looking up <=30m images' : 'NOT SET'})...`
+    `Creating validation/manual_labels.csv (${rows.length} rows; MAPILLARY_TOKEN: ${token ? 'SET' : 'NOT SET'}, checking KartaView <=30m)...`
   );
 
   const outHeaders = [
@@ -90,9 +116,10 @@ async function main() {
     'road_name',
     'lat',
     'lon',
+    'google_maps_sat_url',
     'osm_url',
     'map_url',
-    'mapillary_nearest_30m',
+    'street_level_30m',
     'crossing_present',
     'generator_present',
     'method',
@@ -100,12 +127,22 @@ async function main() {
   ];
 
   const outRows = [];
+  let streetHits = 0;
+
   for (let i = 0; i < rows.length; i += 10) {
     const batch = rows.slice(i, i + 10);
     const links = await Promise.all(
-      batch.map((r) => queryMapillary30m(Number(r.lat), Number(r.lon), token))
+      batch.map(async (r) => {
+        const lat = Number(r.lat);
+        const lon = Number(r.lon);
+        const m = await queryMapillary30m(lat, lon, token);
+        if (m) return m;
+        return queryKartaView30m(lat, lon);
+      })
     );
     batch.forEach((r, idx) => {
+      if (links[idx]) streetHits++;
+      const satUrl = `https://www.google.com/maps/@?api=1&map_action=map&center=${r.lat},${r.lon}&zoom=20&basemap=satellite`;
       outRows.push([
         r.random_order,
         r.site_id,
@@ -114,6 +151,7 @@ async function main() {
         r.road_name,
         r.lat,
         r.lon,
+        satUrl,
         r.osm_url,
         r.map_url,
         links[idx],
@@ -133,7 +171,9 @@ async function main() {
 
   const outPath = path.join(process.cwd(), 'validation', 'manual_labels.csv');
   await fs.writeFile(outPath, csvOut, 'utf8');
-  console.log(`Saved ${outPath} (${outRows.length} rows, ready for manual labelling)`);
+  console.log(
+    `Saved ${outPath} (${outRows.length} rows; street-level <=30m hits: ${streetHits}; all label columns empty)`
+  );
 }
 
 main().catch((err) => {
