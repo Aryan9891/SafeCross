@@ -1,9 +1,8 @@
-// Evaluate validation labels: reports AI browser agent results (validation/agent_labels.csv),
-// human reviewer results on the 15-site random sample (validation/review.csv), and agreement rate.
-// Joins with validation/sample.csv ONLY at evaluation time.
-// Usage:
-//   npm run evaluate
-//   node scripts/evaluate-validation.mjs --labels=validation/agent_labels.csv --review=validation/review.csv
+// Evaluate validation labels:
+// 1. Prints AI browser agent table under "AGENT LABELS (UNREVIEWED, NOT VALIDATED; do not quote)"
+// 2. Joins blind validation/review.csv (15 sites) with agent_labels.csv & sample.csv at eval time,
+//    reporting agreement rate (with counts + Wilson 95% CI), unclear count, and human results.
+// Usage: npm run evaluate
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -122,9 +121,9 @@ function summarizeGroup(rows) {
   };
 }
 
-function printReport(sourceLabel, joinedRows) {
+function printReport(heading, joinedRows) {
   console.log(`\n============================================================`);
-  console.log(`SOURCE: ${sourceLabel}`);
+  console.log(heading);
   console.log(`============================================================`);
   console.log('\n--- Overall ---');
   console.table([summarizeGroup(joinedRows)]);
@@ -156,6 +155,7 @@ async function main() {
   const labelsRel = labelsArg || 'validation/agent_labels.csv';
   const labelsPath = path.resolve(process.cwd(), labelsRel);
   const labelRows = await readCsv(labelsPath);
+  const agentBySite = new Map(labelRows.map((r) => [r.site_id, r]));
 
   const agentJoined = labelRows
     .map((l) => {
@@ -177,52 +177,70 @@ async function main() {
     return;
   }
 
-  const labeledBy = agentJoined.find((r) => r.labeled_by)?.labeled_by || labelsRel;
-  printReport(`${labelsRel} [labeled_by: ${labeledBy}]`, agentJoined);
+  printReport('AGENT LABELS (UNREVIEWED, NOT VALIDATED; do not quote)', agentJoined);
 
   const reviewRel = reviewArg || 'validation/review.csv';
   const reviewPath = path.resolve(process.cwd(), reviewRel);
   try {
     const reviewRows = await readCsv(reviewPath);
-    const reviewedRows = reviewRows.filter((r) => r.reviewer_decision !== '');
-    const agreeRows = reviewedRows.filter(
-      (r) => r.reviewer_decision.toLowerCase() === 'agree'
-    );
-    const disagreeRows = reviewedRows.filter(
-      (r) => r.reviewer_decision.toLowerCase() === 'disagree'
+    const reviewedRows = reviewRows.filter(
+      (r) => r.reviewer_crossing_present !== '' || r.reviewer_generator_present !== ''
     );
 
+    let exactAgree = 0;
+    let crossingAgree = 0;
+    let generatorAgree = 0;
+    let humanUnclear = 0;
+
+    for (const rev of reviewedRows) {
+      const ag = agentBySite.get(rev.site_id);
+      const rCross = (rev.reviewer_crossing_present || '').toLowerCase();
+      const rGen = (rev.reviewer_generator_present || '').toLowerCase();
+      if (rCross === 'unclear' || rGen === 'unclear') humanUnclear++;
+
+      if (ag) {
+        const aCross = (ag.crossing_present || '').toLowerCase();
+        const aGen = (ag.generator_present || '').toLowerCase();
+        if (rCross && rCross === aCross) crossingAgree++;
+        if (rGen && rGen === aGen) generatorAgree++;
+        if (rCross === aCross && rGen === aGen) exactAgree++;
+      }
+    }
+
+    const nRev = reviewedRows.length;
     console.log(`\n============================================================`);
-    console.log(`SOURCE: ${reviewRel} (15-site human review)`);
+    console.log(`HUMAN REVIEW (${reviewRel}, blind 15-site check)`);
     console.log(`============================================================`);
-    console.log(`Reviewed rows: ${reviewedRows.length}/${reviewRows.length}`);
-    console.log(`Labels changed (disagree): ${disagreeRows.length}`);
-    console.log(
-      `Agreement rate on 15-site review: ${
-        reviewedRows.length > 0
-          ? `${((agreeRows.length / reviewedRows.length) * 100).toFixed(1)}% (${agreeRows.length}/${reviewedRows.length})`
-          : `Pending (0/${reviewRows.length} reviewed)`
-      }`
-    );
+    console.log(`Reviewed rows: ${nRev}/${reviewRows.length}`);
+    console.log(`Human labelled unclear (crossing or generator): ${humanUnclear}`);
+    if (nRev > 0) {
+      const exactCi = wilson95(exactAgree, nRev);
+      const crossCi = wilson95(crossingAgree, nRev);
+      const genCi = wilson95(generatorAgree, nRev);
+      console.log(
+        `Overall agreement (both crossing & generator): ${((exactAgree / nRev) * 100).toFixed(1)}% (${exactAgree}/${nRev}), Wilson 95% CI: ${exactCi.formatted}`
+      );
+      console.log(
+        `Crossing agreement: ${((crossingAgree / nRev) * 100).toFixed(1)}% (${crossingAgree}/${nRev}), Wilson 95% CI: ${crossCi.formatted}`
+      );
+      console.log(
+        `Generator agreement: ${((generatorAgree / nRev) * 100).toFixed(1)}% (${generatorAgree}/${nRev}), Wilson 95% CI: ${genCi.formatted}`
+      );
 
-    if (reviewedRows.length > 0) {
       const user15Joined = reviewedRows
         .map((rev) => {
           const meta = sampleBySite.get(rev.site_id) || rev;
-          const agreed = rev.reviewer_decision.toLowerCase() === 'agree';
           return {
             ...meta,
-            crossing_present: agreed
-              ? rev.agent_crossing_present
-              : rev.reviewer_crossing_present || rev.agent_crossing_present,
-            generator_present: agreed
-              ? rev.agent_generator_present
-              : rev.reviewer_generator_present || rev.agent_generator_present,
+            crossing_present: rev.reviewer_crossing_present || '',
+            generator_present: rev.reviewer_generator_present || '',
           };
         })
         .filter((r) => r.area_id);
 
-      printReport(`${reviewRel} [Human reviewer results on reviewed subset, n=${user15Joined.length}]`, user15Joined);
+      printReport(`HUMAN REVIEW RESULTS (${reviewRel}, n=${user15Joined.length})`, user15Joined);
+    } else {
+      console.log('Agreement on 15 sites: Pending (0/15 reviewed)');
     }
   } catch {
     // review.csv optional

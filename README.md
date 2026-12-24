@@ -89,7 +89,7 @@ All app views and tests run from static Overpass API snapshots saved in `data/`:
 
 ## 6. Results (with Failures)
 
-> **Real-world accuracy was not measured yet.** (`RESULTS TO COME` — 68 sites were labelled by an AI browser agent on Google satellite view in `validation/agent_labels.csv`, and a 15-site random human review in `validation/review.csv`, seed `20261225`, is pending before publishing precision figures.)
+> **Real-world accuracy was not measured yet.** (`RESULTS TO COME` — 68 sites were labelled by an AI browser agent on Google satellite view in `validation/agent_labels.csv`, and a blind 15-site random human review in `validation/review.csv`, seed `20261225`, is pending before publishing precision figures. An earlier commit message called the agent file `manual_labels`; the file was produced by an AI browser agent, then moved to `validation/agent_labels.csv` and discarded as unvalidated.)
 
 - **Automated crossing-removal recovery test (`npm run recovery`):**
   8 of 10 covered sites became flagged after removing their nearest crossing; the other 2 still had a second mapped crossing within 100 m, which is expected behaviour. Logic test on the engine's own data; real-world accuracy was not measured.

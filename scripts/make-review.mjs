@@ -1,5 +1,5 @@
-// Generate validation/review.csv with 15 random rows (fixed seed 20261225)
-// from validation/agent_labels.csv for human review. Leaves reviewer columns empty.
+// Generate a BLIND validation/review.csv with 15 random rows (fixed seed 20261225).
+// Contains NO agent_* columns; joined with agent_labels.csv only at evaluation time.
 // Usage: node scripts/make-review.mjs
 
 import fs from 'node:fs/promises';
@@ -93,13 +93,9 @@ async function main() {
     'osm_url',
     'map_url',
     'street_level_30m',
-    'agent_crossing_present',
-    'agent_generator_present',
-    'agent_notes',
-    'labeled_by',
-    'reviewer_decision',
     'reviewer_crossing_present',
     'reviewer_generator_present',
+    'reviewer_method',
     'reviewer_notes',
   ];
 
@@ -115,13 +111,9 @@ async function main() {
     r.osm_url,
     r.map_url,
     r.street_level_30m,
-    r.crossing_present,
-    r.generator_present,
-    r.notes,
-    r.labeled_by,
-    '', // reviewer_decision (agree/disagree)
     '', // reviewer_crossing_present (Y/N/unclear)
     '', // reviewer_generator_present (Y/N/unclear)
+    '', // reviewer_method (satellite/street-level/field)
     '', // reviewer_notes
   ]);
 
@@ -133,7 +125,7 @@ async function main() {
 
   const outPath = path.join(process.cwd(), 'validation', 'review.csv');
   await fs.writeFile(outPath, csvOut, 'utf8');
-  console.log(`Created ${outPath} (15 random rows, fixed seed ${REVIEW_SEED}, reviewer columns empty)`);
+  console.log(`Created blind ${outPath} (15 random rows, seed ${REVIEW_SEED}, no agent_* columns)`);
 }
 
 main().catch((err) => {
