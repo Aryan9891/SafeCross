@@ -61,6 +61,7 @@ npm run dev       # Starts local dev server at http://localhost:3000
 Additional reproducible scripts (run against saved snapshots in `data/`, no live Overpass needed):
 ```bash
 npm run summarize # Prints per-area road, generator, missing-tag, and sanity-test counts
+npm run recovery  # Runs automated nearest-crossing removal logic test (NOT real-world accuracy)
 npm run sample    # Generates validation/sample.csv with fixed seed 20261223
 npm run evaluate  # Computes precision (with Wilson 95% CI) and failure breakdown from validation/sample.csv
 ```
@@ -88,9 +89,17 @@ All app views and tests run from static Overpass API snapshots saved in `data/`:
 
 ## 6. Results (with Failures)
 
-> **RESULTS TO COME:** Validation results from `validation/manual_labels.csv` (joined with the frozen `validation/sample.csv`, seed `20261223`, only at evaluation time) will be populated here after manual checks and `npm run evaluate`.
+> **Real-world accuracy was not measured yet.** (`RESULTS TO COME` from manual checks in `validation/manual_labels.csv`, joined with frozen `validation/sample.csv`, seed `20261223`, only at evaluation time.)
 
-- **AI-assisted pass status:** The blinded AI-assisted pass (`validation/ai_labels.csv` from `validation/blind.csv`) found **no usable open imagery** (`MAPILLARY_TOKEN` was not set; Wikimedia Commons Geosearch API returned 2 hits within 100 m, neither conclusive for road crossings or generators). Therefore, **all 68 labels** (`crossing_present` and `generator_present`) were marked `unclear` and produced **no accuracy figures**.
+- **Automated crossing-removal recovery test (`npm run recovery`) — LOGIC TEST ONLY, NOT real-world accuracy:**
+  For each covered (unflagged) site, removing its single nearest crossing from a temporary copy of the snapshot tests whether the engine flags the site:
+  - **Ghaziabad:** `60.0% (3/5)`, Wilson 95% CI `23.1%–88.2%` *(2 sites—`meenamal temple` and `thakurdwara temple`—still had a second mapped crossing within 100 m)*
+  - **Rural NH-9:** `100.0% (1/1)`, Wilson 95% CI `20.7%–100.0%`
+  - **Rural NH-58:** `100.0% (1/1)`, Wilson 95% CI `20.7%–100.0%`
+  - **Bhubaneswar:** `100.0% (3/3)`, Wilson 95% CI `43.8%–100.0%`
+  - **Overall:** `80.0% (8/10)`, Wilson 95% CI `49.0%–94.3%`
+  *(This is a logic test of the engine on its own data, NOT real-world accuracy.)*
+- **AI-assisted pass status:** The blinded AI-assisted pass (`validation/ai_labels.csv` from `validation/blind.csv`) found **no usable open imagery** (`MAPILLARY_TOKEN` was not set; Wikimedia Commons returned no conclusive hits), so **all 68 AI labels** were marked `unclear` and produced **no accuracy figures**.
 - **Validation plan:** Labels will come from the author's manual checks in `validation/manual_labels.csv` (`satellite`, `street-level`, or `field`), not a full ground survey.
 - **Pre-labelling engine freeze (23 Dec, before any labels were recorded):** Excluded `motorway`/`motorway_link` ways (pedestrians not permitted) and elevated/underground ways (`bridge`, `tunnel`, `layer > 0`, or `"flyover"` in name), raised minor-road `maxspeed` threshold to `>= 50 km/h`, and merged same-type duplicate generators within `30 m` (keeping named).
 - **Methodology notes:**

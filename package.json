@@ -13,6 +13,7 @@
     "summarize": "node scripts/summarize-areas.mjs",
     "sample": "node scripts/generate-sample.mjs",
     "evaluate": "node scripts/evaluate-validation.mjs",
+    "recovery": "node scripts/recovery-test.mjs",
     "pdfs": "node scripts/build-pdfs.mjs",
     "zip": "node scripts/make-zip.mjs"
   },
