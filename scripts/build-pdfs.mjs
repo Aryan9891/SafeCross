@@ -94,7 +94,7 @@ function buildIdeaHtml() {
     <li><strong>Urban (Ghaziabad):</strong> Built-up fast arterials including Vaishali, Vasundhara, Indirapuram, GT Road, and NH-9 urban edge.</li>
     <li><strong>Rural Highway (NH-9, Dasna–Pilkhuwa–Hapur):</strong> ~26 km highway corridor outside the dense city.</li>
     <li><strong>Rural Highway (NH-58, Muradnagar–Modinagar):</strong> ~12 km highway corridor with roadside settlements.</li>
-    <li><strong>Second Urban Region (Bhubaneswar):</strong> Urban fast roads (Janpath, NH-16, Sachivalaya Marg, Lewis Road), validated via map imagery only.</li>
+    <li><strong>Second Urban Region (Bhubaneswar):</strong> Urban fast roads (Janpath, NH-16, Sachivalaya Marg, Lewis Road).</li>
   </ul>
 
   <h2>4. Proposed Solution</h2>
