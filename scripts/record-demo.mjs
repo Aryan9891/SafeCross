@@ -1,10 +1,12 @@
 // Continuous screen recording of the running SafeCross static build (out/)
-// with a visible synthetic cursor overlay for demo assembly.
+// with a visible cursor ring, then burns in captions from deliverables/demo-script.md
+// in a dedicated 72 px bottom strip (no narration, no TTS).
 // Usage: node scripts/record-demo.mjs
 
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
 
 const MIME = {
@@ -20,6 +22,10 @@ const MIME = {
 const outDir = path.join(process.cwd(), 'out');
 const videoDir = path.join(process.cwd(), 'deliverables', 'video-raw');
 fs.mkdirSync(videoDir, { recursive: true });
+// Clean old raw webm files
+for (const f of fs.readdirSync(videoDir)) {
+  if (f.endsWith('.webm')) fs.unlinkSync(path.join(videoDir, f));
+}
 
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
@@ -47,7 +53,6 @@ const context = await browser.newContext({
 
 const page = await context.newPage();
 
-// Inject visible cursor ring
 await page.addInitScript(() => {
   window.addEventListener('DOMContentLoaded', () => {
     const cursor = document.createElement('div');
@@ -79,45 +84,94 @@ async function moveAndClick(selector) {
   const box = await loc.boundingBox();
   if (box) {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 18 });
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(400);
     await loc.click();
   }
 }
 
 try {
   await page.goto(baseUrl, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(4000);
+  await page.waitForTimeout(10000); // 0:00-0:10: overview
 
-  // 1. Click top flagged site on Ghaziabad
+  // Click top flagged site on Ghaziabad
   await moveAndClick('.site-name-btn');
-  await page.waitForTimeout(6000);
+  await page.waitForTimeout(12000); // 0:10-0:22: problem on real flagged site
 
-  // 2. Switch across Rural NH-9, Rural NH-58, Bhubaneswar, back to Ghaziabad
+  // Switch across Rural NH-9, Rural NH-58, Bhubaneswar, back to Ghaziabad
   const tabs = page.locator('.area-tab');
   const count = await tabs.count();
   for (let i = 1; i < count; i++) {
-    await tabs.nth(i).hover();
+    const box = await tabs.nth(i).boundingBox();
+    if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 15 });
     await tabs.nth(i).click();
-    await page.waitForTimeout(4000);
+    await page.waitForTimeout(7000);
   }
   await tabs.nth(0).click();
-  await page.waitForTimeout(3000);
+  await page.waitForTimeout(6000);
 
-  // 3. Open Assumptions panel
+  // Open Assumptions panel
   await moveAndClick('.assumptions-panel button');
+  await page.waitForTimeout(10000);
+
+  // Toggle "Checked on ground" checkbox on first item
+  await moveAndClick('.site-card input[type="checkbox"]');
   await page.waitForTimeout(5000);
 
-  // 4. Toggle "Checked on ground" checkbox on first item
-  await moveAndClick('.site-card input[type="checkbox"]');
-  await page.waitForTimeout(2500);
-
-  // 5. Hover Export buttons
-  await moveAndClick('button:has-text("Export CSV")');
-  await page.waitForTimeout(3000);
+  // Hover Export buttons
+  const csvBtn = page.locator('button:has-text("Export CSV")').first();
+  const csvBox = await csvBtn.boundingBox();
+  if (csvBox) await page.mouse.move(csvBox.x + csvBox.width / 2, csvBox.y + csvBox.height / 2, { steps: 15 });
+  await page.waitForTimeout(8000);
 } finally {
   await context.close();
   await browser.close();
   server.close();
 }
 
-console.log('Raw demo video recorded in', videoDir);
+const rawFiles = fs.readdirSync(videoDir).filter((f) => f.endsWith('.webm'));
+if (rawFiles.length === 0) throw new Error('No recorded .webm file found');
+const rawVideo = path.join(videoDir, rawFiles[0]);
+
+// Build SRT from deliverables/demo-script.md
+const scriptLines = fs
+  .readFileSync(path.join(process.cwd(), 'deliverables', 'demo-script.md'), 'utf8')
+  .split(/\r?\n/)
+  .map((l) => l.match(/^\d+\.\s+`(.+)`$/)?.[1])
+  .filter(Boolean);
+
+const probe = execFileSync(
+  'ffprobe',
+  ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', rawVideo],
+  { encoding: 'utf8' }
+).trim();
+const durationSec = Math.min(118, Math.max(10, Number(probe) || 75));
+const step = durationSec / scriptLines.length;
+
+function fmtSrt(sec) {
+  const ms = Math.round(sec * 1000);
+  const h = String(Math.floor(ms / 3600000)).padStart(2, '0');
+  const m = String(Math.floor((ms % 3600000) / 60000)).padStart(2, '0');
+  const s = String(Math.floor((ms % 60000) / 1000)).padStart(2, '0');
+  const rem = String(ms % 1000).padStart(3, '0');
+  return `${h}:${m}:${s},${rem}`;
+}
+
+const srtContent = scriptLines
+  .map((text, idx) => `${idx + 1}\n${fmtSrt(idx * step)} --> ${fmtSrt((idx + 1) * step)}\n${text}\n`)
+  .join('\n');
+
+const srtPath = path.join(videoDir, 'captions.srt');
+fs.writeFileSync(srtPath, srtContent, 'utf8');
+
+const outMp4 = path.join(process.cwd(), 'deliverables', 'SafeCross-Demo.mp4');
+const srtEscaped = srtPath.replace(/\\/g, '/').replace(/:/g, '\\:');
+const vf = `pad=iw:ih+72:0:0:color=#141517,subtitles='${srtEscaped}':force_style='Alignment=2,MarginV=16,Fontsize=17,PrimaryColour=&HFFFFFF&,OutlineColour=&H141517&,BorderStyle=1'`;
+
+execFileSync(
+  'ffmpeg',
+  ['-y', '-i', rawVideo, '-t', '118', '-vf', vf, '-c:v', 'libx264', '-preset', 'medium', '-crf', '22', '-an', outMp4],
+  { stdio: 'inherit' }
+);
+
+const mp4Stat = fs.statSync(outMp4);
+console.log(`Built ${outMp4} (${(mp4Stat.size / (1024 * 1024)).toFixed(2)} MB, ${durationSec.toFixed(1)}s)`);
