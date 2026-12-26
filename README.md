@@ -110,7 +110,9 @@ All app views and tests run from static Overpass API snapshots saved in `data/`:
 
 - **GitHub Repository:** https://github.com/Aryan9891/SafeCross
 - **Live Static Web App:** https://safecross-three.vercel.app
-- **Demo Video / Pitch Deck / Idea PDF:** *To be added on 25 December*
+- **Demo Video (narration is AI-generated):** https://drive.google.com/file/d/1uH_UYnKlcUTCuqVAqfIvs08Ku_rxxE3v/view?usp=sharing
+- **Idea PDF:** [deliverables/SafeCross-Idea-Submission.pdf](deliverables/SafeCross-Idea-Submission.pdf)
+- **Pitch Deck:** [deliverables/SafeCross-Pitch-Deck.pdf](deliverables/SafeCross-Pitch-Deck.pdf)
 
 ---
 
