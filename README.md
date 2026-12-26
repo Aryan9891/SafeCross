@@ -89,22 +89,20 @@ All app views and tests run from static Overpass API snapshots saved in `data/`:
 
 ## 6. Results (with Failures)
 
-> **Real-world accuracy was not measured yet.** (`RESULTS TO COME` — 68 sites were labelled by an AI browser agent on Google satellite view in `validation/agent_labels.csv`, and a blind 15-site random human review in `validation/review.csv`, seed `20261225`, is pending before publishing precision figures. An earlier commit message called the agent file `manual_labels`; the file was produced by an AI browser agent, then moved to `validation/agent_labels.csv` and discarded as unvalidated.)
+> **Real-world validation not completed; no accuracy claim is made.** (No precision figure from unvalidated agent labels is reported. An earlier commit message called the agent file `manual_labels`; the file was produced by an AI browser agent, then moved to `validation/agent_labels.csv` and discarded as unvalidated.)
 
 - **Automated crossing-removal recovery test (`npm run recovery`):**
-  8 of 10 covered sites became flagged after removing their nearest crossing; the other 2 still had a second mapped crossing within 100 m, which is expected behaviour. Logic test on the engine's own data; real-world accuracy was not measured.
+  8 of 10 covered sites became flagged after removing their nearest crossing; the other 2 still had a second mapped crossing within 100 m. This tests the engine's logic, not real-world accuracy.
   - **Ghaziabad:** `60.0% (3/5)`, Wilson 95% CI `23.1%–88.2%` (`meenamal temple`, `thakurdwara temple` had a 2nd mapped crossing ≤100 m)
   - **Rural NH-9:** `100.0% (1/1)`, Wilson 95% CI `20.7%–100.0%`
   - **Rural NH-58:** `100.0% (1/1)`, Wilson 95% CI `20.7%–100.0%`
   - **Bhubaneswar:** `100.0% (3/3)`, Wilson 95% CI `43.8%–100.0%`
   - **Overall:** `80.0% (8/10)`, Wilson 95% CI `49.0%–94.3%`
-- **AI-assisted pass status:** The blinded AI-assisted pass (`validation/ai_labels.csv` from `validation/blind.csv`) found **no usable open imagery** (`MAPILLARY_TOKEN` was not set; Wikimedia Commons returned no conclusive hits), so **all 68 AI labels** were marked `unclear` and produced **no accuracy figures**.
-- **Validation plan:** Labels will come from the author's manual checks in `validation/manual_labels.csv` (`satellite`, `street-level`, or `field`), not a full ground survey.
-- **Pre-labelling engine freeze (23 Dec, before any labels were recorded):** Excluded `motorway`/`motorway_link` ways (pedestrians not permitted) and elevated/underground ways (`bridge`, `tunnel`, `layer > 0`, or `"flyover"` in name), raised minor-road `maxspeed` threshold to `>= 50 km/h`, and merged same-type duplicate generators within `30 m` (keeping named).
-- **Methodology notes:**
-  - Any site without clear imagery is marked `unclear` rather than guessed.
-  - The unflagged OSM sample is small and cannot support a reliable false-negative rate.
-  - Official road-death and crossing-cost references: *TO VERIFY — awaiting confirmed official MoRTH and PWD/NHAI sources.*
+- **AI-assisted open-imagery pass (`validation/ai_labels.csv`):** Found no usable open imagery (`MAPILLARY_TOKEN` not set; Wikimedia Commons returned no conclusive hits), so all 68 AI labels were `unclear` and produced no accuracy figures.
+- **Pre-labelling engine freeze:** Excluded `motorway`/`motorway_link` ways (pedestrians not permitted) and elevated/underground ways (`bridge`, `tunnel`, `layer > 0`, or `"flyover"` in name), raised minor-road `maxspeed` threshold to `>= 50 km/h`, and merged same-type duplicate generators within `30 m` (keeping named).
+- **Methodology & data limits:**
+  - The unflagged OSM sample (`10` sites) is small and cannot support a reliable false-negative rate.
+  - Official MoRTH report link and PWD/NHAI crossing-cost figures: `not verified`.
 
 ---
 

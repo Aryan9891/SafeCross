@@ -112,15 +112,15 @@ function buildIdeaHtml() {
   <p><strong>Does not prove crash reduction:</strong> Screening infrastructure gaps does <em>not</em> prove fewer crashes. A real-world pilot with a municipal corporation or PWD/NHAI division would measure impact via: (a) field confirmation rate of flagged gaps, (b) number of verified sites receiving crossing treatments, and (c) before-and-after pedestrian conflict / yielding observations and police FIR crash-record tracking over 12–24 months.</p>
 
   <h2>7. Evidence</h2>
-  <p><strong>Problem scale (per the hackathon brief, 2024 data):</strong> Pedestrians account for <strong>20.6%</strong> of road deaths, two-wheeler occupants account for <strong>46.2%</strong>, and ages <strong>18 to 45</strong> account for <strong>66.1%</strong>. Official MoRTH report link: <em>TO VERIFY</em>.</p>
-  <p><strong>Engine logic test:</strong> 8 of 10 covered sites became flagged after removing their nearest crossing (<strong>80.0%</strong>, Wilson 95% CI <code>49.0%–94.3%</code>; Ghaziabad <code>3/5</code>, Rural NH-9 <code>1/1</code>, Rural NH-58 <code>1/1</code>, Bhubaneswar <code>3/3</code>); the other 2 still had a second mapped crossing within 100 m, which is expected behaviour. Logic test on the engine&rsquo;s own data; real-world accuracy was not measured.</p>
+  <p><strong>Problem scale (per the hackathon brief, 2024 data):</strong> Pedestrians account for <strong>20.6%</strong> of road deaths, two-wheeler occupants account for <strong>46.2%</strong>, and ages <strong>18 to 45</strong> account for <strong>66.1%</strong>. Official MoRTH report link: <em>not verified</em>.</p>
+  <p><strong>Engine logic test:</strong> 8 of 10 covered sites became flagged after removing their nearest crossing; the other 2 still had a second mapped crossing within 100 m. This tests the engine&rsquo;s logic, not real-world accuracy. (<strong>80.0%</strong>, Wilson 95% CI <code>49.0%–94.3%</code>; Ghaziabad <code>3/5</code>, Rural NH-9 <code>1/1</code>, Rural NH-58 <code>1/1</code>, Bhubaneswar <code>3/3</code>.)</p>
   <div class="placeholder">
-    <strong>RESULTS TO COME:</strong> 68 blinded sites were labelled by an AI browser agent on Google satellite view (<code>validation/agent_labels.csv</code>); a 15-site random human review (<code>validation/review.csv</code>, seed <code>20261225</code>) is pending before publishing precision figures.
+    <strong>Validation status:</strong> Real-world validation not completed; no accuracy claim is made.
   </div>
 
   <h2>8. Feasibility &amp; Deployment</h2>
   <p><strong>Who deploys it:</strong> Municipal road-safety cells, Smart City traffic units, state PWD divisions, or NHAI corridor safety engineers.</p>
-  <p><strong>What it takes:</strong> A static web host (or local Node.js environment) and periodic Overpass API snapshot refreshes; code is MIT-licensed and map data is <code>&copy; OpenStreetMap contributors</code> (ODbL). No paid APIs, GPUs, or proprietary datasets. Crossing treatment unit cost: <em>TO VERIFY — awaiting official published PWD/NHAI schedule of rates citation.</em></p>
+  <p><strong>What it takes:</strong> A static web host (or local Node.js environment) and periodic Overpass API snapshot refreshes; code is MIT-licensed and map data is <code>&copy; OpenStreetMap contributors</code> (ODbL). No paid APIs, GPUs, or proprietary datasets. Crossing treatment unit cost: <em>not verified</em>.</p>
 </body>
 </html>`;
 }
@@ -260,7 +260,7 @@ function buildDeckHtml(desktopUri, mobileUri) {
             <li>Two-wheeler occupants: <strong>46.2%</strong></li>
             <li>Ages 18 to 45: <strong>66.1%</strong></li>
           </ul>
-          <p style="margin-top:8px;font-size:16px;color:#55585f;">Official MoRTH report link: <em>TO VERIFY</em></p>
+          <p style="margin-top:8px;font-size:16px;color:#55585f;">Official MoRTH report link: <em>not verified</em></p>
         </div>
       </div>
     </div>
@@ -376,7 +376,7 @@ function buildDeckHtml(desktopUri, mobileUri) {
           <ul>
             <li><strong>Operators:</strong> Municipal road-safety engineers, Smart City cells, PWD, and NHAI corridor teams.</li>
             <li><strong>Runtime cost:</strong> Zero AI/API fees; static hosting + periodic Overpass snapshot updates.</li>
-            <li><strong>Intervention cost:</strong> <em>TO VERIFY — awaiting official published PWD/NHAI crossing rate.</em></li>
+            <li><strong>Intervention cost:</strong> <em>not verified</em>.</li>
           </ul>
         </div>
         <div class="box">
@@ -401,10 +401,10 @@ function buildDeckHtml(desktopUri, mobileUri) {
       <h2>Validation &amp; Known Failure Modes</h2>
       <div class="box" style="margin-bottom:14px;">
         <strong>Automated Recovery Logic Test</strong>
-        <p style="margin:6px 0 0;font-size:18px;">8 of 10 covered sites became flagged after removing their nearest crossing (<strong>80.0%</strong>, Wilson 95% CI <code>49.0%–94.3%</code>; Ghaziabad <code>3/5</code>, Rural NH-9 <code>1/1</code>, Rural NH-58 <code>1/1</code>, Bhubaneswar <code>3/3</code>); the other 2 still had a second mapped crossing within 100 m, which is expected behaviour. Logic test on the engine&rsquo;s own data; real-world accuracy was not measured.</p>
+        <p style="margin:6px 0 0;font-size:18px;">8 of 10 covered sites became flagged after removing their nearest crossing; the other 2 still had a second mapped crossing within 100 m. This tests the engine&rsquo;s logic, not real-world accuracy. (<strong>80.0%</strong>, Wilson 95% CI <code>49.0%–94.3%</code>; Ghaziabad <code>3/5</code>, Rural NH-9 <code>1/1</code>, Rural NH-58 <code>1/1</code>, Bhubaneswar <code>3/3</code>.)</p>
       </div>
       <div class="placeholder" style="margin-bottom:14px;">
-        <strong>RESULTS TO COME:</strong> 68 blinded sites were labelled by an AI browser agent on Google satellite view (<code>validation/agent_labels.csv</code>); a 15-site random human review (<code>validation/review.csv</code>, seed <code>20261225</code>) is pending before publishing precision figures.
+        <strong>Validation status:</strong> Real-world validation not completed; no accuracy claim is made.
       </div>
       <div class="box">
         <strong>Known Limitations</strong>
@@ -436,9 +436,8 @@ function buildDeckHtml(desktopUri, mobileUri) {
           <strong>Roadmap</strong>
           <ul>
             <li><strong>23 Dec:</strong> Frozen OSM snapshots, engine, tests, static deploy.</li>
-            <li><strong>24 Dec:</strong> Complete 68-site validation &amp; evaluate precision.</li>
-            <li><strong>25 Dec:</strong> Finalize docs, 2-min demo video &amp; submit.</li>
-            <li><strong>Post-Hackathon:</strong> Pilot survey export with municipal engineers.</li>
+            <li><strong>24–26 Dec:</strong> Automated recovery logic test, docs, demo video &amp; submission package.</li>
+            <li><strong>Post-Hackathon:</strong> Field verification &amp; pilot survey export with municipal engineers.</li>
           </ul>
         </div>
       </div>
