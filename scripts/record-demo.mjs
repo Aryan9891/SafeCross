@@ -165,7 +165,7 @@ fs.writeFileSync(srtPath, srtContent, 'utf8');
 
 const outMp4 = path.join(process.cwd(), 'deliverables', 'SafeCross-Demo.mp4');
 const srtEscaped = srtPath.replace(/\\/g, '/').replace(/:/g, '\\:');
-const vf = `pad=iw:ih+72:0:0:color=#141517,subtitles='${srtEscaped}':force_style='Alignment=2,MarginV=16,Fontsize=17,PrimaryColour=&HFFFFFF&,OutlineColour=&H141517&,BorderStyle=1'`;
+const vf = `pad=iw:ih+96:0:0:color=#141517,subtitles='${srtEscaped}':force_style='Alignment=2,MarginV=18,Fontsize=13,PrimaryColour=&HFFFFFF&,OutlineColour=&H141517&,BorderStyle=1'`;
 
 execFileSync(
   'ffmpeg',
